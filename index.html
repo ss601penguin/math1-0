@@ -638,166 +638,210 @@
 
     <script>
         // ==========================================
-        // 1. 台灣國語語音朗讀 (Web Speech API) 與清脆音效 (Tone.js)
+        // 1. 全域狀態、音效與語音朗讀引擎 (Web Speech API & Tone.js)
         // ==========================================
-        let ttsEnabled = true;
+        let currentTab = 'stairs';
+        let currentStep = 0;
         let soundEnabled = true;
-        let currentTab = 'stairs'; // 'stairs' | 'magic' | 'practice'
-        let currentStep = 0;       // 0 ~ 3
-        let activeSpeakBtn = null;
+        let ttsEnabled = true;
+        let audioInitialized = false;
+        let synth = null;
+        let preferredZhVoice = null;
+        const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-        function stopSpeech() {
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
-            }
-            if (activeSpeakBtn) {
-                activeSpeakBtn.classList.remove('is-speaking');
-                activeSpeakBtn = null;
-            }
-        }
-
-        function speakText(text, btnElement = null, onComplete = null) {
-            stopSpeech();
-            if (!ttsEnabled && !btnElement) {
-                if (onComplete) onComplete();
-                return;
-            }
-            if (!('speechSynthesis' in window)) {
-                if (onComplete) onComplete();
-                return;
-            }
-
-            const cleanText = text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
-            if (!cleanText) {
-                if (onComplete) onComplete();
-                return;
-            }
-
-            const utter = new SpeechSynthesisUtterance(cleanText);
-            utter.lang = 'zh-TW';
-            utter.rate = 0.88; // 稍微放慢語速，適合二年級學生聆聽
-            utter.pitch = 1.08;
-
+        // 載入並尋找最適合的中文語音包（相容各種手機型號與 iPad，避免抓到機械音或找不到語音包而靜音）
+        function loadPreferredZhVoice() {
+            if (!('speechSynthesis' in window)) return;
             const voices = window.speechSynthesis.getVoices();
-            const twVoice = voices.find(v => v.lang === 'zh-TW') || voices.find(v => v.lang.includes('zh'));
-            if (twVoice) utter.voice = twVoice;
+            if (!voices || voices.length === 0) return;
 
-            if (btnElement) {
-                activeSpeakBtn = btnElement;
-                btnElement.classList.add('is-speaking');
+            if (isIOSDevice) {
+                // iPad / iPhone：只選高品質自然女聲（Mei-Jia / 美佳 / Ting-Ting），找不到時保留 null 交給 iOS 原生預設自然語音
+                preferredZhVoice =
+                    voices.find(v => v.lang === 'zh-TW' && (v.name.includes('Mei-Jia') || v.name.includes('美佳')) && !v.name.toLowerCase().includes('compact')) ||
+                    voices.find(v => v.lang === 'zh-TW' && (v.name.includes('Mei-Jia') || v.name.includes('美佳'))) ||
+                    voices.find(v => v.lang.toLowerCase().startsWith('zh') && (v.name.includes('Ting-Ting') || v.name.includes('Mei-Jia'))) ||
+                    null;
+            } else {
+                // Android / Windows / Mac：依序尋找台灣中文 -> 繁體中文 -> 任何中文語音（避免部分手機只有 zh-CN 導致靜音）
+                preferredZhVoice =
+                    voices.find(v => v.lang === 'zh-TW' && v.name.includes('Google')) ||
+                    voices.find(v => v.lang === 'zh-TW') ||
+                    voices.find(v => v.lang.toLowerCase().includes('zh-hant')) ||
+                    voices.find(v => v.lang.toLowerCase().startsWith('zh')) ||
+                    null;
             }
-
-            let finished = false;
-            const handleFinish = () => {
-                if (finished) return;
-                finished = true;
-                if (activeSpeakBtn) {
-                    activeSpeakBtn.classList.remove('is-speaking');
-                    activeSpeakBtn = null;
-                }
-                if (onComplete) onComplete();
-            };
-
-            utter.onend = handleFinish;
-            utter.onerror = handleFinish;
-
-            window.speechSynthesis.speak(utter);
         }
 
-        function toggleTTS() {
-            ttsEnabled = !ttsEnabled;
-            const btn = document.getElementById('ttsToggleBtn');
-            const icon = document.getElementById('ttsIcon');
-            const txt = document.getElementById('ttsText');
-            if (ttsEnabled) {
-                icon.textContent = '🗣️';
-                txt.textContent = '自動朗讀：開';
-                btn.className = 'btn-jelly bg-sky-100 hover:bg-sky-200 text-sky-900 border-2 border-sky-400 px-3 py-2 rounded-2xl font-black text-xs sm:text-sm flex items-center gap-1.5';
-                speakText('自動朗讀已開啟');
-            } else {
-                stopSpeech();
-                icon.textContent = '🤐';
-                txt.textContent = '自動朗讀：關';
-                btn.className = 'btn-jelly bg-slate-100 hover:bg-slate-200 text-slate-500 border-2 border-slate-300 px-3 py-2 rounded-2xl font-black text-xs sm:text-sm flex items-center gap-1.5';
+        if ('speechSynthesis' in window) {
+            loadPreferredZhVoice();
+            window.speechSynthesis.onvoiceschanged = loadPreferredZhVoice;
+        }
+
+        async function initAudio() {
+            if (audioInitialized) return;
+            try {
+                await Tone.start();
+                synth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.2 }
+                }).toDestination();
+                audioInitialized = true;
+            } catch (e) {
+                // 忽略瀏覽器自動播放限制錯誤
             }
+        }
+
+        function playSFX(type) {
+            if (!soundEnabled) return;
+            initAudio();
+            if (!synth) return;
+            const now = Tone.now();
+            try {
+                if (type === 'hop') {
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.08);
+                } else if (type === 'pop') {
+                    synth.triggerAttackRelease('E5', '32n', now);
+                } else if (type === 'magic') {
+                    synth.triggerAttackRelease(['C5', 'E5', 'G5', 'B5'], '16n', now);
+                } else if (type === 'success') {
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.1);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.2);
+                    synth.triggerAttackRelease('C6', '8n', now + 0.3);
+                } else if (type === 'error') {
+                    synth.triggerAttackRelease('A3', '16n', now);
+                    synth.triggerAttackRelease('F3', '8n', now + 0.12);
+                }
+            } catch (e) {}
         }
 
         function toggleSound() {
             soundEnabled = !soundEnabled;
-            const icon = document.getElementById('soundIcon');
-            const txt = document.getElementById('soundText');
-            icon.textContent = soundEnabled ? '🔊' : '🔇';
-            txt.textContent = soundEnabled ? '音效開' : '音效關';
+            document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('soundText').textContent = soundEnabled ? '音效開' : '音效關';
+            if (soundEnabled) playSFX('pop');
         }
 
-        function playSFX(type) {
-            if (!soundEnabled || typeof Tone === 'undefined') return;
-            try {
-                if (Tone.context.state !== 'running') {
-                    Tone.start();
-                }
-                const synth = new Tone.Synth().toDestination();
-                const now = Tone.now();
-                if (type === 'hop') {
-                    synth.triggerAttackRelease('C5', '16n', now);
-                    synth.triggerAttackRelease('E5', '16n', now + 0.08);
-                } else if (type === 'pop') {
-                    synth.triggerAttackRelease('G4', '32n', now);
-                } else if (type === 'magic') {
-                    synth.triggerAttackRelease('E5', '16n', now);
-                    synth.triggerAttackRelease('G5', '16n', now + 0.07);
-                    synth.triggerAttackRelease('C6', '8n', now + 0.14);
-                } else if (type === 'success') {
-                    synth.triggerAttackRelease('C5', '16n', now);
-                    synth.triggerAttackRelease('E5', '16n', now + 0.09);
-                    synth.triggerAttackRelease('G5', '16n', now + 0.18);
-                    synth.triggerAttackRelease('C6', '4n', now + 0.27);
-                } else if (type === 'error') {
-                    synth.triggerAttackRelease('E3', '8n', now);
-                    synth.triggerAttackRelease('C3', '8n', now + 0.12);
-                }
-            } catch (e) {
-                // 忽略音訊自動播放限制
+        function toggleTTS() {
+            ttsEnabled = !ttsEnabled;
+            document.getElementById('ttsIcon').textContent = ttsEnabled ? '🗣️' : '🤫';
+            document.getElementById('ttsText').textContent = ttsEnabled ? '自動朗讀：開' : '自動朗讀：關';
+            if (!ttsEnabled) {
+                stopSpeech();
+            } else {
+                playSFX('pop');
+                // 點擊開啟自動朗讀的當下同步發聲，順便幫手機解鎖語音權限
+                speakText('語音朗讀已開啟！', document.getElementById('ttsToggleBtn'));
             }
         }
 
-        function spawnStars(x, y, count = 12) {
-            const emojis = ['⭐', '✨', '🌟', '🎉'];
-            for (let i = 0; i < count; i++) {
-                const el = document.createElement('div');
-                el.className = 'star-particle text-2xl sm:text-3xl';
-                el.textContent = emojis[i % emojis.length];
-                el.style.left = `${x}px`;
-                el.style.top = `${y}px`;
-                const angle = (Math.PI * 2 * i) / count;
-                const dist = 60 + Math.random() * 80;
-                el.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
-                el.style.setProperty('--ty', `${Math.sin(angle) * dist - 40}px`);
-                document.body.appendChild(el);
-                setTimeout(() => el.remove(), 950);
+        function stopSpeech() {
+            if ('speechSynthesis' in window) {
+                try {
+                    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+                        window.speechSynthesis.cancel();
+                    }
+                } catch (e) {}
+            }
+            document.querySelectorAll('.is-speaking').forEach(el => el.classList.remove('is-speaking'));
+        }
+
+        function speakText(text, btnEl = null, onEndCallback = null) {
+            stopSpeech();
+            if (!text) {
+                if (onEndCallback) onEndCallback();
+                return;
+            }
+            // 若是手動點擊喇叭按鈕則強制朗讀，否則依 ttsEnabled 決定
+            if (!btnEl && !ttsEnabled) {
+                if (onEndCallback) onEndCallback();
+                return;
+            }
+            if (!('speechSynthesis' in window)) {
+                if (onEndCallback) onEndCallback();
+                return;
+            }
+
+            const cleanText = text.replace(/[\u{1F300}-\u{1FAFF}✅💡🌟🏆🎉⭐👆👇👉➡️⬅️🔄🔊🗣️🤫]/gu, '').trim();
+            if (!cleanText) {
+                if (onEndCallback) onEndCallback();
+                return;
+            }
+
+            // 必須在點擊事件的同一同步堆疊內直接呼叫 speechSynthesis.speak()，手機與平板才會正常發聲
+            try {
+                if (!preferredZhVoice) loadPreferredZhVoice();
+                if (window.speechSynthesis.paused) {
+                    window.speechSynthesis.resume();
+                }
+
+                const utter = new SpeechSynthesisUtterance(cleanText);
+                if (preferredZhVoice) {
+                    utter.voice = preferredZhVoice;
+                    utter.lang = preferredZhVoice.lang;
+                } else {
+                    utter.lang = 'zh-TW';
+                }
+                utter.rate = isIOSDevice ? 0.88 : 0.9;
+                utter.pitch = 1.0;
+
+                // 防止行動裝置瀏覽器回收機制中斷播放
+                window.__currentUtterance = utter;
+
+                if (btnEl) btnEl.classList.add('is-speaking');
+                utter.onend = () => {
+                    if (btnEl) btnEl.classList.remove('is-speaking');
+                    window.__currentUtterance = null;
+                    if (onEndCallback) onEndCallback();
+                };
+                utter.onerror = () => {
+                    if (btnEl) btnEl.classList.remove('is-speaking');
+                    window.__currentUtterance = null;
+                    if (onEndCallback) onEndCallback();
+                };
+
+                window.speechSynthesis.speak(utter);
+            } catch (e) {
+                if (btnEl) btnEl.classList.remove('is-speaking');
+                if (onEndCallback) onEndCallback();
             }
         }
 
         function speakCurrentNarration() {
-            const txt = document.getElementById('narrationText').textContent;
             const btn = document.getElementById('btnSpeakNarration');
+            const txt = document.getElementById('narrationText').textContent;
             speakText(txt, btn);
         }
 
         function speakPracticeQuestion(btn = null) {
             const q = PRACTICE_QUESTIONS[practiceIndex];
             if (!q) return;
-            const seqRead = q.seq.map((num, idx) => {
-                if (q.blanks.includes(idx)) {
-                    return userSlotValues[idx] ? `${userSlotValues[idx].value}` : '多少';
-                }
-                return `${num}`;
-            }).join('、');
-            speakText(`${q.guide} 題目是：${seqRead}`, btn);
+            const seqSpeak = q.seq.map((n, i) => q.blanks.includes(i) ? '多少' : `${n}`).join('、');
+            const targetBtn = btn || document.getElementById('btnSpeakQuestion');
+            speakText(`題目是：${seqSpeak}。${q.guide}`, targetBtn);
+        }
+
+        function spawnStars(x, y, count = 12) {
+            const emojis = ['⭐', '✨', '🌟'];
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('div');
+                el.className = 'star-particle text-2xl sm:text-3xl';
+                el.textContent = emojis[i % emojis.length];
+                const angle = (Math.PI * 2 * i) / count;
+                const dist = 50 + Math.random() * 80;
+                el.style.left = `${x}px`;
+                el.style.top = `${y}px`;
+                el.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+                el.style.setProperty('--ty', `${Math.sin(angle) * dist - 30}px`);
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 950);
+            }
         }
 
         // ==========================================
-        // 2. 教學動畫資料與控制 (下樓梯情境 & 遮百位魔法)
+        // 2. 教學動畫資料與控制 (下樓梯情境 & 遮百位魔法：尾數為 0 整十數列)
         // ==========================================
         const STAIRS_STEPS = [
             {
@@ -842,6 +886,95 @@
                 avatar: '🎉',
                 text: '魔法解除！把「1」放回去，答案就是 160！',
                 speech: '魔法解除！把 1 放回去，答案就是 160！'
+            }
+        ];
+
+        // ==========================================
+        // 3. 場景三：10題三階段闖關練習題庫與邏輯 (全部尾數為 0 整十數列，控制在 200 以內)
+        // ==========================================
+        const PRACTICE_QUESTIONS = [
+            // --- 第 1～2 題：熱身暖身（先建立往右少 10 的節奏，200 以內尾數 0）---
+            {
+                stage: '暖身關：建立規律',
+                seq: [160, 150, 140, 130, 120],
+                blanks: [3, 4],
+                options: [130, 120, 110, 150],
+                guide: '先暖身！個位數都是 0，每往右一格十位數少 10，從 140 繼續往下數吧！',
+                hint: '遮住百位數「1」：60、50、40，接下來是 30 和 20，再把 1 放回去！'
+            },
+            {
+                stage: '暖身關：建立規律',
+                seq: [190, 180, 170, 160, 150],
+                blanks: [3, 4],
+                options: [160, 150, 140, 180],
+                guide: '再暖身一題！170 少 10 是多少呢？（尾數一樣是 0 喔！）',
+                hint: '看十位和個位就好：90、80、70，接著是 60、50，前面加上百位數 1！'
+            },
+
+            // --- 第 3～10 題：核心挑戰（全部包含「第一格挖空」，200 以內尾數 0 循序漸進）---
+            {
+                stage: '挑戰一：第一格在哪裡？',
+                seq: [150, 140, 130, 120, 110],
+                blanks: [0, 3, 4],
+                options: [150, 120, 110, 100],
+                guide: '💡 秘訣：先填後面兩格，最後再回頭找最高的第一格！',
+                hint: '先填出 120、110！再看第一格最高，要比 140 多 10，就是 150！'
+            },
+            {
+                stage: '挑戰一：第一格在哪裡？',
+                seq: [190, 180, 170, 160, 150],
+                blanks: [0, 3, 4],
+                options: [190, 160, 150, 140],
+                guide: '💡 先把 170 後面的兩格填好，再看 180 前面最高那一格！',
+                hint: '遮住百位數 1：( )、80、70、60、50，最前面要比 80 多 10，就是 190！'
+            },
+            {
+                stage: '挑戰一：第一格在哪裡？',
+                seq: [160, 150, 140, 130, 120],
+                blanks: [0, 3, 4],
+                options: [160, 130, 120, 110],
+                guide: '💡 先填後面兩格！150 上面那一階最高，要比 150 多 10 喔！',
+                hint: '遮住百位數 1：( )、50、40、30、20，最前面就是 60，加上 1 變成 160！'
+            },
+            {
+                stage: '挑戰二：熟練第一格！',
+                seq: [170, 160, 150, 140, 130],
+                blanks: [0, 3, 4],
+                options: [170, 140, 130, 120],
+                guide: '💡 先填最後面兩格，再回頭看最前面最高的第一格！',
+                hint: '150 少 10 是 140、130；最前面比 160 多 10，就是 170！'
+            },
+            {
+                stage: '挑戰二：熟練第一格！',
+                seq: [200, 190, 180, 170, 160],
+                blanks: [0, 3, 4],
+                options: [200, 170, 160, 150],
+                guide: '💡 先填最後面兩格，再想一想 190 多 10 是哪一個整百數！',
+                hint: '180 少 10 是 170、160；最前面比 190 多 10，就是 200！'
+            },
+            {
+                stage: '挑戰三：跨百大關卡！',
+                seq: [140, 130, 120, 110, 100],
+                blanks: [0, 3, 4],
+                options: [140, 110, 100, 90],
+                guide: '🌟 注意最後一格是 100 喔！先填後面兩格，再找最高的第一格！',
+                hint: '120 少 10 是 110、100；最左邊第一格比 130 多 10，是 140！'
+            },
+            {
+                stage: '挑戰三：跨百大關卡！',
+                seq: [120, 110, 100, 90, 80],
+                blanks: [0, 3, 4],
+                options: [120, 90, 80, 70],
+                guide: '🌟 小心！100 往右少 10 會變成二位數 90、80 喔！第一格比 110 多 10！',
+                hint: '100 少 10 是 90、80；最左邊第一格比 110 多 10，是 120！'
+            },
+            {
+                stage: '終極魔王：綜合挑戰！',
+                seq: [130, 120, 110, 100, 90],
+                blanks: [0, 3, 4],
+                options: [130, 100, 90, 80],
+                guide: '🏆 最後一題！先填最後面兩格，再找出最高的第一格！',
+                hint: '110 少 10 是 100、90；最前面第一格比 120 多 10，就是 130！'
             }
         ];
 
@@ -1081,7 +1214,7 @@
                 const frog = document.getElementById('frogCharacter');
                 const frogBody = document.getElementById('frogBody');
 
-                document.getElementById('stair1Label').textContent = '160';
+                document.getElementById('stair1Label').innerHTML = '<span class="text-rose-600">1</span>60';
                 frog.style.left = '6%';
                 frog.style.bottom = `${topH}px`;
                 frogBody.classList.remove('animate-frog-hop');
@@ -1101,8 +1234,6 @@
             clearMagicStepTimers();
             const spellLabel = document.getElementById('magicSpellLabel');
             const rhythmBar = document.getElementById('rhythmBar');
-            const rhythmBarText = document.getElementById('rhythmBarText');
-            const narrationText = document.getElementById('narrationText');
             const wraps = [0, 1, 2, 3, 4].map(i => document.getElementById(`hundredsWrap${i}`));
             const hands = [0, 1, 2, 3, 4].map(i => document.getElementById(`hand${i}`));
             const tens = [0, 1, 2, 3, 4].map(i => document.getElementById(`tens${i}`));
@@ -1183,10 +1314,7 @@
             speakText('一起念一遍：60、50、40、30、20！', btn);
         }
 
-        // 第 3 步三階段推理動畫：
-        // 1. 先讓後面的 50、40、30、20 依序跳動並完整唸完提問（此時第一格保持 ?）
-        // 2. 等第一段語音完整唸完並停頓思考後，才揭曉第一格變成 60
-        // 3. 最後再從 60 到 20 完整跳動帶念一遍！
+        // 第 3 步三階段推理動畫（尾數 0 整十數列）：
         function runMagicStep3Sequence() {
             const spellLabel = document.getElementById('magicSpellLabel');
             const rhythmBar = document.getElementById('rhythmBar');
@@ -1201,7 +1329,6 @@
             narrationText.textContent = '先念念看後面的：50、40、30、20！那 50 前面多 10 是多少？';
             rhythmBarText.textContent = '先看後面：？ 、 50 、 40 、 30 、 20';
 
-            // 初始狀態：全部顯示小手掌遮住百位數 1，第一格維持「?」，後四格為 50, 40, 30, 20
             const initialTens = ['?', '50', '40', '30', '20'];
             initialTens.forEach((val, idx) => {
                 wraps[idx].classList.remove('hidden');
@@ -1209,7 +1336,6 @@
                 tens[idx].textContent = val;
             });
 
-            // 第一階段卡片跳動：配合語音「50、40、30、20」的節奏依序跳動（索引 1, 2, 3, 4）
             [1, 2, 3, 4].forEach((cardIdx, stepOrder) => {
                 magicStepTimers.push(setTimeout(() => {
                     playSFX('pop');
@@ -1220,13 +1346,11 @@
                 }, 1400 + stepOrder * 650));
             });
 
-            // 揭曉 60 並帶念整排的函式（確保前一段語音完整唸完才執行）
             let stage2Triggered = false;
             const triggerRevealAndFullRead = () => {
                 if (stage2Triggered || currentTab !== 'magic' || currentStep !== 2) return;
                 stage2Triggered = true;
 
-                // 停頓 1.2 秒讓學生思考，再揭曉第一格變成「60」
                 magicStepTimers.push(setTimeout(() => {
                     if (currentTab !== 'magic' || currentStep !== 2) return;
                     playSFX('magic');
@@ -1239,7 +1363,6 @@
                     narrationText.textContent = '答對了！50 前面多 10 就是 60！我們一起從頭念一次！';
                     rhythmBarText.textContent = '一起念一遍：60 、 50 、 40 、 30 、 20！';
 
-                    // 第三階段：從 60 到 20 整排依序跳動帶念一遍（索引 0, 1, 2, 3, 4）
                     [0, 1, 2, 3, 4].forEach((cardIdx) => {
                         magicStepTimers.push(setTimeout(() => {
                             playSFX('hop');
@@ -1254,101 +1377,9 @@
                 }, 1200));
             };
 
-            // 播放第一階段完整語音，唸完後自動銜接第二階段
             speakText('先念念看後面的：50、40、30、20！那 50 前面多 10 是多少呢？', null, triggerRevealAndFullRead);
-
-            // 安全備援計時器（若裝置未啟用朗讀或自動朗讀關閉時也能順利進行）
             magicStepTimers.push(setTimeout(triggerRevealAndFullRead, 7200));
         }
-
-        // ==========================================
-        // 3. 場景三：10題三階段闖關練習題庫與邏輯 (全部控制在 200 以內，強化第一格挖空)
-        // ==========================================
-        const PRACTICE_QUESTIONS = [
-            // --- 第 1～2 題：熱身暖身（先建立往右少 10 的節奏，200 以內）---
-            {
-                stage: '暖身關：建立規律',
-                seq: [160, 150, 140, 130, 120],
-                blanks: [3, 4],
-                options: [130, 120, 110, 150],
-                guide: '先暖身！每往右一格就少 10，從 140 繼續往下數吧！',
-                hint: '遮住百位數「1」：60、50、40，接下來是 30 和 20，再把 1 放回去！'
-            },
-            {
-                stage: '暖身關：建立規律',
-                seq: [190, 180, 170, 160, 150],
-                blanks: [3, 4],
-                options: [160, 150, 140, 180],
-                guide: '再暖身一題！170 少 10 是多少呢？',
-                hint: '看十位數就好：90、80、70，接著是 60、50，前面加上百位數 1！'
-            },
-
-            // --- 第 3～10 題：核心挑戰（全部包含「第一格挖空」，200 以內循序漸進）---
-            {
-                stage: '挑戰一：第一格在哪裡？',
-                seq: [160, 150, 140, 130, 120],
-                blanks: [0, 3, 4],
-                options: [160, 130, 120, 110],
-                guide: '💡 秘訣：先填後面兩格，最後再回頭找最高的第一格！',
-                hint: '先填出 130、120！再看第一格最高，要比 150 多 10，就是 160！'
-            },
-            {
-                stage: '挑戰一：第一格在哪裡？',
-                seq: [180, 170, 160, 150, 140],
-                blanks: [0, 3, 4],
-                options: [180, 150, 140, 130],
-                guide: '💡 先把 160 後面的兩格填好，再看 170 前面最高那一格！',
-                hint: '遮住百位數 1：( )、70、60、50、40，最前面要比 70 多 10，就是 180！'
-            },
-            {
-                stage: '挑戰一：第一格在哪裡？',
-                seq: [150, 140, 130, 120, 110],
-                blanks: [0, 3, 4],
-                options: [150, 120, 110, 100],
-                guide: '💡 先填後面兩格！140 上面那一階最高，要比 140 多 10 喔！',
-                hint: '遮住百位數 1：( )、40、30、20、10，最前面就是 50，加上 1 變成 150！'
-            },
-            {
-                stage: '挑戰二：熟練第一格！',
-                seq: [170, 160, 150, 140, 130],
-                blanks: [0, 3, 4],
-                options: [170, 140, 130, 120],
-                guide: '💡 先填最後面兩格，再回頭看最前面最高的第一格！',
-                hint: '150 少 10 是 140、130；最前面比 160 多 10，就是 170！'
-            },
-            {
-                stage: '挑戰二：熟練第一格！',
-                seq: [190, 180, 170, 160, 150],
-                blanks: [0, 3, 4],
-                options: [190, 160, 150, 140],
-                guide: '💡 先填最後面兩格，排整齊後再找最前面第一格！',
-                hint: '遮住百位數 1：( )、80、70、( )、( )，倒數念念看：90、80、70、60、50！'
-            },
-            {
-                stage: '挑戰三：整百大關卡！',
-                seq: [200, 190, 180, 170, 160],
-                blanks: [0, 3, 4],
-                options: [200, 170, 160, 150],
-                guide: '🌟 第一格是整百大魔王！先填後面兩格，再想 190 多 10 是多少？',
-                hint: '190 再多 10 就會進位變成兩百！答案就是 200！'
-            },
-            {
-                stage: '挑戰三：跨百大關卡！',
-                seq: [120, 110, 100, 90, 80],
-                blanks: [0, 3, 4],
-                options: [120, 90, 80, 70],
-                guide: '🌟 小心！100 往右少 10 會變成二位數喔！第一格比 110 多 10！',
-                hint: '100 少 10 是 90、80；最左邊第一格比 110 多 10，是 120！'
-            },
-            {
-                stage: '終極魔王：綜合挑戰！',
-                seq: [130, 120, 110, 100, 90],
-                blanks: [0, 3, 4],
-                options: [130, 100, 90, 80],
-                guide: '🏆 最後一題！先填最後面兩格，再找出最高的第一格！',
-                hint: '110 少 10 是 100、90；最前面第一格比 120 多 10，就是 130！'
-            }
-        ];
 
         let practiceIndex = 0;               // 目前題號 (0~9)
         let practiceSolved = Array(10).fill(false);
@@ -1665,19 +1696,24 @@
             renderPracticeQuestion(false);
         }
 
-        // 支持策略 1：一鍵切換「遮住百位數」魔法（把三位數變二位數，200/100 跨百題自動提示不遮百位）
+        // 支持策略 1：一鍵切換「遮住百位數」魔法（把三位數變二位數，跨百與整百題自動給予專屬提示）
         function toggleSupportHideHundreds() {
             const q = PRACTICE_QUESTIONS[practiceIndex];
             if (practiceLogs[practiceIndex]) {
                 practiceLogs[practiceIndex].usedSupports.add('手動遮百位');
             }
-            // 跨百題（包含 200 或 90）若遮百位容易混淆進退位，改以「紅色標示百位＋語音提示」引導
-            if (q.seq.includes(200) || q.seq.includes(90)) {
+            // 跨百或整百題（包含 100、90 或 200）若遮百位會變成 00 或跨進位容易混淆，改以「紅色標示百位＋語音提示」引導
+            if (q.seq.includes(100) || q.seq.includes(90) || q.seq.includes(200)) {
                 playSFX('magic');
                 hintVisible = true;
-                const crossMsg = q.seq.includes(200)
-                    ? '這題有整百喔！190 再多 10 會進位變成 200！'
-                    : '這題有跨百喔！100 少 10 是 90，而第一格比 110 多 10，是 120！';
+                let crossMsg = '';
+                if (q.seq.includes(200)) {
+                    crossMsg = '這題最前面比 190 多 10 喔！190 再多 10 就會進位變成整百 200！';
+                } else if (q.seq.includes(90)) {
+                    crossMsg = '這題有跨百喔！100 少 10 會變成二位數 90 和 80，而第一格比 110 多 10，是 120！';
+                } else {
+                    crossMsg = '這題有 100 喔！120 少 10 是 110 和 100，最前面第一格比 130 多 10，是 140！';
+                }
                 setPracticeFeedback('guide', '🌟 ' + crossMsg);
                 speakText(crossMsg);
                 renderPracticeQuestion(false);
@@ -1830,7 +1866,7 @@
                 playSFX('error');
                 consecutiveWrongCount++;
                 const firstBoxWrong = wrongSlots.includes(0);
-                const isCrossHundred = q.seq.includes(200) || q.seq.includes(90);
+                const isCrossOrTwoHundred = q.seq.includes(100) || q.seq.includes(90) || q.seq.includes(200);
 
                 // 寫入作答紀錄（記錄第幾次錯、哪一格誤填什麼數字）
                 const log = practiceLogs[practiceIndex];
@@ -1855,12 +1891,12 @@
                 selectedSlotIdx = remainingBack.length > 0 ? remainingBack[0] : wrongSlots[0];
 
                 // 漸進式支持策略判斷：
-                // 1. 連續錯 2 次（含以上）：自動開啟「遮住百位數」（跨百題則自動展開專屬跨百提示）
+                // 1. 連續錯 2 次（含以上）：自動開啟「遮住百位數」（跨百/整百題則自動展開專屬提示）
                 let autoOpenedHideHundreds = false;
                 if (consecutiveWrongCount >= 2) {
                     hintVisible = true;
                     if (log) log.usedSupports.add('錯2次自動遮百位');
-                    if (!isCrossHundred && !supportHideHundreds) {
+                    if (!isCrossOrTwoHundred && !supportHideHundreds) {
                         supportHideHundreds = true;
                         autoOpenedHideHundreds = true;
                     }

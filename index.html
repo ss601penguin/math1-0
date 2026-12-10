@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>二年級數學：減 10 數列的第一格怎麼找？</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Tone.js 用於無外部檔案的清脆音效 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- 載入 Google Fonts 圓潤可愛字體 (Noto Sans TC & Zen Maru Gothic) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* 設定適合低年級與資源班閱讀的圓潤高辨識字體 */
+        body {
+            font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+            /* 採用低視覺干擾的單一柔和淺藍背景，避免彩虹漸層分散注意力 */
+            background-color: #F0F7FF;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 按鈕立體果凍感 */
+        .btn-jelly {
+            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.18);
+        }
+        .btn-jelly:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+        }
+
+        /* 小青蛙跳躍動畫 */
+        @keyframes frogHop {
+            0%, 100% { transform: translateY(0) scale(1, 1); }
+            30% { transform: translateY(4px) scale(1.15, 0.85); }
+            60% { transform: translateY(-28px) scale(0.9, 1.1); }
+        }
+        .animate-frog-hop {
+            animation: frogHop 0.55s ease-in-out;
+        }
+
+        /* 小青蛙待機呼吸動畫 */
+        @keyframes frogIdle {
+            0%, 100% { transform: scale(1, 1); }
+            50% { transform: scale(1.05, 0.95); }
+        }
+        .animate-frog-idle {
+            animation: frogIdle 1.8s infinite ease-in-out;
+        }
+
+        /* 最高階閃爍發光特效 */
+        @keyframes glowPulse {
+            0%, 100% { 
+                box-shadow: 0 0 10px #FACC15, 0 0 20px #F59E0B;
+                transform: scale(1);
+            }
+            50% { 
+                box-shadow: 0 0 25px #FACC15, 0 0 40px #F97316;
+                transform: scale(1.06);
+            }
+        }
+        .animate-glow-step {
+            animation: glowPulse 1.2s infinite ease-in-out;
+        }
+
+        /* 錯誤搖晃特效 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px) rotate(-3deg); }
+            40%, 80% { transform: translateX(8px) rotate(3deg); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* 節拍放大彈跳特效 */
+        @keyframes beatPop {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.22); background-color: #FEF3C7; border-color: #D97706; }
+            100% { transform: scale(1); }
+        }
+        .animate-beat {
+            animation: beatPop 0.5s ease-out;
+        }
+
+        /* 星星飄散動畫 */
+        @keyframes starBurst {
+            0% { opacity: 1; transform: translate(0, 0) scale(0.5) rotate(0deg); }
+            100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.3) rotate(180deg); }
+        }
+        .star-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            animation: starBurst 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* 魔法手掌遮蓋動畫 */
+        .magic-hand {
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* 魔法棒揮動 */
+        @keyframes wandWave {
+            0%, 100% { transform: rotate(-15deg) translateY(0); }
+            50% { transform: rotate(25deg) translateY(-10px); }
+        }
+        .animate-wand {
+            animation: wandWave 1s infinite ease-in-out;
+        }
+
+        /* 語音朗讀中喇叭脈衝動畫 */
+        @keyframes speakingPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.6); }
+            50% { transform: scale(1.12); box-shadow: 0 0 0 8px rgba(14, 165, 233, 0); }
+        }
+        .is-speaking {
+            animation: speakingPulse 0.8s infinite ease-in-out;
+            background-color: #0284C7 !important;
+            color: #FFFFFF !important;
+            border-color: #0369A1 !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-6 text-slate-800 overflow-x-hidden">
+
+    <!-- 頂部標題與分頁切換導覽列（統一寧靜藍主色調，減少色彩雜訊） -->
+    <header class="w-full max-w-4xl flex flex-col items-center gap-3 mb-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 w-full bg-white px-4 py-3 rounded-3xl shadow-sm border-4 border-sky-200">
+            <div class="flex items-center gap-2 sm:gap-3">
+                <span class="text-3xl sm:text-4xl">🧮</span>
+                <div>
+                    <h1 class="text-xl sm:text-2xl md:text-3xl font-black text-sky-900 tracking-wide">
+                        減 10 數列練習
+                    </h1>
+                    <p class="text-xs sm:text-sm font-bold text-slate-500">點喇叭聽聲音，照著順序一步一步做！</p>
+                </div>
+            </div>
+
+            <!-- 語音朗讀與音效開關群組 -->
+            <div class="flex items-center gap-2">
+                <button id="ttsToggleBtn" onclick="toggleTTS()" class="btn-jelly bg-sky-100 hover:bg-sky-200 text-sky-900 border-2 border-sky-400 px-3 py-2 rounded-2xl font-black text-xs sm:text-sm flex items-center gap-1.5">
+                    <span id="ttsIcon">🗣️</span>
+                    <span id="ttsText">自動朗讀：開</span>
+                </button>
+                <button id="soundToggleBtn" onclick="toggleSound()" class="btn-jelly bg-slate-100 hover:bg-slate-200 text-slate-700 border-2 border-slate-300 px-3 py-2 rounded-2xl font-bold text-xs sm:text-sm flex items-center gap-1.5">
+                    <span id="soundIcon">🔊</span>
+                    <span class="hidden sm:inline" id="soundText">音效開</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 三個學習步驟切換按鈕（統一使用單一藍色高亮目前所在分頁） -->
+        <nav class="grid grid-cols-3 gap-2 sm:gap-3 w-full max-w-3xl">
+            <button id="tabStairs" onclick="switchTab('stairs')" class="btn-jelly bg-sky-600 text-white border-4 border-sky-700 py-2.5 sm:py-3 px-2 sm:px-4 rounded-3xl text-sm sm:text-lg md:text-xl font-black flex items-center justify-center gap-1.5">
+                <span class="text-xl sm:text-2xl">🐸</span>
+                <span>1. 看下樓梯</span>
+            </button>
+            <button id="tabMagic" onclick="switchTab('magic')" class="btn-jelly bg-white text-slate-700 border-4 border-sky-200 py-2.5 sm:py-3 px-2 sm:px-4 rounded-3xl text-sm sm:text-lg md:text-xl font-black flex items-center justify-center gap-1.5">
+                <span class="text-xl sm:text-2xl">✋</span>
+                <span>2. 遮百位數</span>
+            </button>
+            <button id="tabPractice" onclick="switchTab('practice')" class="btn-jelly bg-white text-slate-700 border-4 border-sky-200 py-2.5 sm:py-3 px-2 sm:px-4 rounded-3xl text-sm sm:text-lg md:text-xl font-black flex items-center justify-center gap-1.5">
+                <span class="text-xl sm:text-2xl">⭐</span>
+                <span>3. 練習10題</span>
+            </button>
+        </nav>
+    </header>
+
+    <!-- 主舞台卡片區域（純白底色＋柔和藍邊框，確保最高文字對比度） -->
+    <main class="w-full max-w-4xl flex-1 flex flex-col justify-between bg-white rounded-[2rem] shadow-md border-4 border-sky-200 p-4 sm:p-6 my-2 relative overflow-hidden">
+        
+        <!-- 步驟進度指示點與旁白對話框 (教學動畫專用) -->
+        <div id="animationHeader" class="flex flex-col gap-3 mb-3">
+            <div class="flex items-center justify-between">
+                <span id="sceneBadge" class="bg-sky-100 text-sky-900 font-black px-3 py-1 rounded-full text-sm sm:text-base border-2 border-sky-300">
+                    第 1 步 / 共 4 步
+                </span>
+                <div class="flex gap-2" id="stepDots">
+                    <span class="w-3.5 h-3.5 rounded-full bg-sky-600"></span>
+                    <span class="w-3.5 h-3.5 rounded-full bg-slate-200"></span>
+                    <span class="w-3.5 h-3.5 rounded-full bg-slate-200"></span>
+                    <span class="w-3.5 h-3.5 rounded-full bg-slate-200"></span>
+                </div>
+            </div>
+
+            <!-- 大字體旁白字幕框 + 獨立聽說明喇叭按鈕（統一乾淨淺藍底，避免多色干擾） -->
+            <div id="narrationBox" class="bg-sky-50 border-4 border-sky-200 rounded-2xl p-3 sm:p-4 flex items-center justify-between gap-3 min-h-[76px]">
+                <div class="flex items-center gap-3">
+                    <div id="narrationAvatar" class="text-3xl sm:text-4xl shrink-0 bg-white w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center border-2 border-sky-200">
+                        🐸
+                    </div>
+                    <p id="narrationText" class="text-lg sm:text-2xl font-black text-slate-900 leading-snug">
+                        數字正在下樓梯，每下一階就少 10！
+                    </p>
+                </div>
+                <button id="btnSpeakNarration" onclick="speakCurrentNarration()" class="speak-btn btn-jelly shrink-0 bg-sky-600 hover:bg-sky-700 text-white border-2 border-sky-700 px-3 py-2.5 rounded-2xl font-black text-sm sm:text-base flex items-center gap-1" title="再聽一次說明">
+                    <span>🔊</span>
+                    <span>聽說明</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 場景一：下樓梯情境 (統一單一淺藍階梯色系，避免學生誤猜顏色規則) -->
+        <!-- ========================================== -->
+        <section id="sceneStairs" class="flex-1 flex flex-col justify-center items-center relative py-2">
+            
+            <!-- 5階從左上往右下遞減的階梯容器 -->
+            <div class="w-full max-w-3xl h-[270px] sm:h-[320px] relative flex items-end justify-between gap-1.5 sm:gap-3 px-1 sm:px-4 pt-12">
+                
+                <!-- 減10箭頭提示群 (統一單一灰色箭頭＋紅字 -10) -->
+                <div id="stairsArrows" class="absolute inset-x-0 top-12 pointer-events-none flex justify-around px-8 sm:px-14 transition-opacity duration-500 opacity-100">
+                    <div class="flex flex-col items-center text-slate-600 font-black text-sm sm:text-lg" style="margin-top: 0px;">
+                        <span class="bg-slate-100 text-slate-800 px-2 py-0.5 rounded-full border-2 border-slate-300">-10</span>
+                        <span>↘</span>
+                    </div>
+                    <div class="flex flex-col items-center text-slate-600 font-black text-sm sm:text-lg" style="margin-top: 32px;">
+                        <span class="bg-slate-100 text-slate-800 px-2 py-0.5 rounded-full border-2 border-slate-300">-10</span>
+                        <span>↘</span>
+                    </div>
+                    <div class="flex flex-col items-center text-slate-600 font-black text-sm sm:text-lg" style="margin-top: 64px;">
+                        <span class="bg-slate-100 text-slate-800 px-2 py-0.5 rounded-full border-2 border-slate-300">-10</span>
+                        <span>↘</span>
+                    </div>
+                    <div class="flex flex-col items-center text-slate-600 font-black text-sm sm:text-lg" style="margin-top: 96px;">
+                        <span class="bg-slate-100 text-slate-800 px-2 py-0.5 rounded-full border-2 border-slate-300">-10</span>
+                        <span>↘</span>
+                    </div>
+                </div>
+
+                <!-- 小青蛙角色 -->
+                <div id="frogCharacter" class="absolute z-20 transition-all duration-500 ease-in-out flex flex-col items-center" style="left: 23%; bottom: 165px;">
+                    <div id="frogThought" class="hidden mb-1 bg-amber-100 text-slate-900 font-black text-xs sm:text-sm px-2.5 py-1 rounded-full border-2 border-amber-400 shadow-sm whitespace-nowrap">
+                        剛才從哪裡跳下來？🤔
+                    </div>
+                    <div id="frogBody" class="animate-frog-idle w-14 h-14 sm:w-16 sm:h-16 drop-shadow-sm">
+                        <svg viewBox="0 0 100 100" class="w-full h-full">
+                            <ellipse cx="28" cy="84" rx="14" ry="7" fill="#15803D"/>
+                            <ellipse cx="72" cy="84" rx="14" ry="7" fill="#15803D"/>
+                            <ellipse cx="50" cy="60" rx="34" ry="26" fill="#22C55E"/>
+                            <ellipse cx="50" cy="64" rx="22" ry="16" fill="#BBF7D0"/>
+                            <circle cx="33" cy="34" r="13" fill="#22C55E"/>
+                            <circle cx="67" cy="34" r="13" fill="#22C55E"/>
+                            <circle cx="33" cy="34" r="9" fill="#FFFFFF"/>
+                            <circle cx="67" cy="34" r="9" fill="#FFFFFF"/>
+                            <circle id="frogEyeLeft" cx="33" cy="34" r="4.5" fill="#1E293B"/>
+                            <circle id="frogEyeRight" cx="67" cy="34" r="4.5" fill="#1E293B"/>
+                            <circle cx="24" cy="52" r="5" fill="#FDA4AF" opacity="0.8"/>
+                            <circle cx="76" cy="52" r="5" fill="#FDA4AF" opacity="0.8"/>
+                            <path d="M 38 54 Q 50 64 62 54" stroke="#14532D" stroke-width="4" fill="none" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- 5 階全部統一為「單一淺天空藍階梯」，只靠高度區分大小 -->
+                <!-- 第 1 階 (最高階：功能色琥珀黃框代表「目標空格」) -->
+                <div id="stair1" class="flex-1 h-[200px] sm:h-[230px] bg-sky-200 border-4 border-sky-400 rounded-t-2xl flex flex-col items-center justify-start pt-3 transition-all">
+                    <div id="stair1Label" class="bg-amber-100 text-amber-900 font-black text-xl sm:text-3xl w-12 h-12 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center border-4 border-dashed border-amber-500">
+                        ?
+                    </div>
+                    <span class="mt-2 text-xs sm:text-sm font-black text-sky-950 bg-white/80 px-2 py-0.5 rounded-full">最高階</span>
+                </div>
+
+                <!-- 第 2 階 (150) -->
+                <div id="stair2" class="flex-1 h-[165px] sm:h-[190px] bg-sky-200 border-4 border-sky-400 rounded-t-2xl flex flex-col items-center justify-start pt-3">
+                    <div class="bg-white text-slate-900 font-black text-xl sm:text-3xl px-2 py-1 sm:px-3 sm:py-2 rounded-2xl border-2 border-slate-300">
+                        <span class="text-rose-600">1</span>50
+                    </div>
+                </div>
+
+                <!-- 第 3 階 (140) -->
+                <div id="stair3" class="flex-1 h-[130px] sm:h-[150px] bg-sky-200 border-4 border-sky-400 rounded-t-2xl flex flex-col items-center justify-start pt-3">
+                    <div class="bg-white text-slate-900 font-black text-xl sm:text-3xl px-2 py-1 sm:px-3 sm:py-2 rounded-2xl border-2 border-slate-300">
+                        <span class="text-rose-600">1</span>40
+                    </div>
+                </div>
+
+                <!-- 第 4 階 (空格 -> 130) -->
+                <div id="stair4" class="flex-1 h-[95px] sm:h-[110px] bg-sky-200 border-4 border-sky-400 rounded-t-2xl flex flex-col items-center justify-start pt-2">
+                    <div id="stair4Label" class="bg-white/90 text-slate-700 font-black text-lg sm:text-2xl px-2 py-1 sm:px-3 sm:py-1.5 rounded-xl border-2 border-dashed border-slate-400">
+                        ( )
+                    </div>
+                </div>
+
+                <!-- 第 5 階 (空格 -> 120) -->
+                <div id="stair5" class="flex-1 h-[62px] sm:h-[74px] bg-sky-200 border-4 border-sky-400 rounded-t-2xl flex flex-col items-center justify-start pt-1.5">
+                    <div id="stair5Label" class="bg-white/90 text-slate-700 font-black text-lg sm:text-2xl px-2 py-0.5 sm:px-3 sm:py-1 rounded-xl border-2 border-dashed border-slate-400">
+                        ( )
+                    </div>
+                </div>
+            </div>
+
+            <!-- 步驟 4 互動選擇區：160 與 130 身高對比柱子（統一單色柱身，純比高度與數字） -->
+            <div id="stairsChoiceBox" class="hidden w-full max-w-xl mt-3 bg-sky-50 border-4 border-sky-300 rounded-3xl p-3 sm:p-4 flex flex-col items-center gap-2">
+                <div class="flex items-center justify-center gap-2">
+                    <p id="stairsChoiceHint" class="text-base sm:text-lg font-black text-slate-900">
+                        👆 點點看！哪一根柱子比 150 還要高，適合放最上面？
+                    </p>
+                    <button onclick="speakText(document.getElementById('stairsChoiceHint').textContent, this)" class="speak-btn shrink-0 bg-sky-200 hover:bg-sky-300 text-sky-950 border-2 border-sky-400 px-2.5 py-1 rounded-xl font-black text-xs sm:text-sm">
+                        🔊 聽問題
+                    </button>
+                </div>
+                <div class="flex items-end justify-center gap-8 sm:gap-12 pt-2">
+                    <!-- 選項 A：160 高柱子 -->
+                    <button id="btnChoice160" onclick="selectStairAnswer(160)" class="btn-jelly group flex flex-col items-center bg-white hover:bg-sky-100 border-4 border-sky-400 rounded-2xl p-3 w-32 sm:w-40">
+                        <div class="w-12 sm:w-14 h-20 bg-sky-500 rounded-t-xl border-2 border-sky-700 flex items-center justify-center text-white font-black text-sm">
+                            比150高
+                        </div>
+                        <span class="mt-2 text-2xl sm:text-3xl font-black text-slate-900"><span class="text-rose-600">1</span>60</span>
+                    </button>
+
+                    <!-- 選項 B：130 矮柱子 -->
+                    <button id="btnChoice130" onclick="selectStairAnswer(130)" class="btn-jelly group flex flex-col items-center bg-white hover:bg-sky-100 border-4 border-sky-400 rounded-2xl p-3 w-32 sm:w-40">
+                        <div class="w-12 sm:w-14 h-11 mt-9 bg-sky-500 rounded-t-xl border-2 border-sky-700 flex items-center justify-center text-white font-black text-xs">
+                            比150矮
+                        </div>
+                        <span class="mt-2 text-2xl sm:text-3xl font-black text-slate-900"><span class="text-rose-600">1</span>30</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 場景二：遮住百位數魔法 (乾淨白底＋功能性紅色百位＋琥珀黃空格) -->
+        <!-- ========================================== -->
+        <section id="sceneMagic" class="hidden flex-1 flex-col justify-center items-center relative py-4">
+            
+            <div id="magicWandArea" class="mb-4 flex items-center gap-2 bg-sky-100 border-2 border-sky-300 px-4 py-1.5 rounded-full">
+                <span class="text-2xl sm:text-3xl inline-block">✋</span>
+                <span id="magicSpellLabel" class="font-black text-sky-950 text-sm sm:text-lg">
+                    用小手掌蓋住紅色的百位數「1」！
+                </span>
+            </div>
+
+            <!-- 5張數字卡片列 -->
+            <div class="w-full max-w-3xl grid grid-cols-5 gap-2 sm:gap-4 px-1 sm:px-3 my-4 relative">
+                
+                <!-- 卡片 1：( ) -> ? -> 60 -> 160（小手掌精準蓋在紅色「1」上方，絕不遮擋十位數） -->
+                <div id="magicCard0" class="bg-amber-50 border-4 border-dashed border-amber-400 rounded-2xl sm:rounded-3xl py-4 sm:py-6 flex items-center justify-center relative overflow-hidden min-h-[96px] sm:min-h-[124px]">
+                    <div class="flex items-center justify-center text-3xl sm:text-5xl font-black tracking-tight">
+                        <span id="hundredsWrap0" class="relative inline-flex items-center justify-center mr-0.5 hidden">
+                            <span id="hundreds0" class="text-rose-600">1</span>
+                            <span id="hand0" class="magic-hand hidden absolute inset-0 flex items-center justify-center pointer-events-none">
+                                <span class="bg-sky-100 border border-sky-500 rounded w-4 h-7 sm:w-6 sm:h-10 flex items-center justify-center text-xs sm:text-base leading-none shadow-sm">✋</span>
+                            </span>
+                        </span>
+                        <span id="tens0" class="text-amber-900">( )</span>
+                    </div>
+                </div>
+
+                <!-- 卡片 2：150 -->
+                <div id="magicCard1" class="bg-white border-4 border-slate-300 rounded-2xl sm:rounded-3xl py-4 sm:py-6 flex items-center justify-center relative overflow-hidden min-h-[96px] sm:min-h-[124px]">
+                    <div class="flex items-center justify-center text-3xl sm:text-5xl font-black tracking-tight">
+                        <span id="hundredsWrap1" class="relative inline-flex items-center justify-center mr-0.5">
+                            <span id="hundreds1" class="text-rose-600">1</span>
+                            <span id="hand1" class="magic-hand hidden absolute inset-0 flex items-center justify-center pointer-events-none">
+                                <span class="bg-sky-100 border border-sky-500 rounded w-4 h-7 sm:w-6 sm:h-10 flex items-center justify-center text-xs sm:text-base leading-none shadow-sm">✋</span>
+                            </span>
+                        </span>
+                        <span id="tens1" class="text-slate-900">50</span>
+                    </div>
+                </div>
+
+                <!-- 卡片 3：140 -->
+                <div id="magicCard2" class="bg-white border-4 border-slate-300 rounded-2xl sm:rounded-3xl py-4 sm:py-6 flex items-center justify-center relative overflow-hidden min-h-[96px] sm:min-h-[124px]">
+                    <div class="flex items-center justify-center text-3xl sm:text-5xl font-black tracking-tight">
+                        <span id="hundredsWrap2" class="relative inline-flex items-center justify-center mr-0.5">
+                            <span id="hundreds2" class="text-rose-600">1</span>
+                            <span id="hand2" class="magic-hand hidden absolute inset-0 flex items-center justify-center pointer-events-none">
+                                <span class="bg-sky-100 border border-sky-500 rounded w-4 h-7 sm:w-6 sm:h-10 flex items-center justify-center text-xs sm:text-base leading-none shadow-sm">✋</span>
+                            </span>
+                        </span>
+                        <span id="tens2" class="text-slate-900">40</span>
+                    </div>
+                </div>
+
+                <!-- 卡片 4：( ) -> 30 -> 130 -->
+                <div id="magicCard3" class="bg-amber-50 border-4 border-dashed border-amber-400 rounded-2xl sm:rounded-3xl py-4 sm:py-6 flex items-center justify-center relative overflow-hidden min-h-[96px] sm:min-h-[124px]">
+                    <div class="flex items-center justify-center text-3xl sm:text-5xl font-black tracking-tight">
+                        <span id="hundredsWrap3" class="relative inline-flex items-center justify-center mr-0.5 hidden">
+                            <span id="hundreds3" class="text-rose-600">1</span>
+                            <span id="hand3" class="magic-hand hidden absolute inset-0 flex items-center justify-center pointer-events-none">
+                                <span class="bg-sky-100 border border-sky-500 rounded w-4 h-7 sm:w-6 sm:h-10 flex items-center justify-center text-xs sm:text-base leading-none shadow-sm">✋</span>
+                            </span>
+                        </span>
+                        <span id="tens3" class="text-amber-900">( )</span>
+                    </div>
+                </div>
+
+                <!-- 卡片 5：( ) -> 20 -> 120 -->
+                <div id="magicCard4" class="bg-amber-50 border-4 border-dashed border-amber-400 rounded-2xl sm:rounded-3xl py-4 sm:py-6 flex items-center justify-center relative overflow-hidden min-h-[96px] sm:min-h-[124px]">
+                    <div class="flex items-center justify-center text-3xl sm:text-5xl font-black tracking-tight">
+                        <span id="hundredsWrap4" class="relative inline-flex items-center justify-center mr-0.5 hidden">
+                            <span id="hundreds4" class="text-rose-600">1</span>
+                            <span id="hand4" class="magic-hand hidden absolute inset-0 flex items-center justify-center pointer-events-none">
+                                <span class="bg-sky-100 border border-sky-500 rounded w-4 h-7 sm:w-6 sm:h-10 flex items-center justify-center text-xs sm:text-base leading-none shadow-sm">✋</span>
+                            </span>
+                        </span>
+                        <span id="tens4" class="text-amber-900">( )</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 魔法節拍念唱提示條 -->
+            <div id="rhythmBar" class="hidden mt-2 bg-sky-100 border-2 border-sky-300 px-4 py-2 rounded-2xl text-sky-950 font-black text-base sm:text-xl flex items-center gap-3">
+                <span>🎵</span>
+                <span id="rhythmBarText">先看後面：50、40、30、20！那 50 前面多 10 是多少？</span>
+                <button id="btnReplayFullBeat" onclick="playFullCountdownBeat(this)" class="speak-btn bg-sky-600 hover:bg-sky-700 text-white border-2 border-sky-700 px-2.5 py-1 rounded-xl text-xs sm:text-sm font-black">
+                    🔊 再念一遍
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 場景三：10題結構化練習 (資源班友善：低干擾單色框＋功能色標示) -->
+        <!-- ========================================== -->
+        <section id="scenePractice" class="hidden flex-1 flex-col justify-between relative">
+            
+            <!-- 頂部關卡進度與小燈泡提示按鈕 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-slate-200">
+                <div class="flex items-center gap-2">
+                    <span id="practiceStageBadge" class="bg-sky-100 text-sky-900 font-black px-3 py-1 rounded-full text-xs sm:text-sm border-2 border-sky-300">
+                        暖身關：建立規律
+                    </span>
+                    <span id="practiceCounter" class="font-black text-slate-800 text-base sm:text-xl">
+                        第 <span class="text-sky-700 text-xl sm:text-2xl">1</span> / 10 題
+                    </span>
+                </div>
+
+                <!-- 星星集點列 -->
+                <div id="practiceStarsBar" class="flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-full border-2 border-slate-200 text-sm sm:text-base">
+                    <!-- JS 動態生成 10 顆星星 -->
+                </div>
+
+                <!-- 小燈泡提示按鈕 -->
+                <button id="practiceHintBtn" onclick="togglePracticeHint()" class="btn-jelly bg-amber-200 hover:bg-amber-300 text-slate-900 border-2 border-amber-500 px-3 py-1.5 rounded-2xl font-black text-sm sm:text-base flex items-center gap-1">
+                    <span>💡</span>
+                    <span>提示</span>
+                </button>
+            </div>
+
+            <!-- 闖關進行中主畫面 -->
+            <div id="practicePlayArea" class="flex-1 flex flex-col justify-around py-2 gap-3">
+                
+                <!-- 題目引導與小燈泡展開提示框 -->
+                <div class="flex flex-col gap-2">
+                    <div id="practiceGuideBox" class="bg-sky-50 border-2 border-sky-200 rounded-2xl px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl shrink-0">👉</span>
+                            <p id="practiceGuideText" class="font-black text-slate-900 text-base sm:text-lg">
+                                每往右一格就少 10，請選出正確的數字填入空格！
+                            </p>
+                        </div>
+                        <button id="btnSpeakQuestion" onclick="speakPracticeQuestion(this)" class="speak-btn btn-jelly shrink-0 bg-sky-600 hover:bg-sky-700 text-white border-2 border-sky-700 px-3 py-2 rounded-2xl font-black text-sm sm:text-base flex items-center gap-1">
+                            <span>🔊</span>
+                            <span>聽題目</span>
+                        </button>
+                    </div>
+
+                    <!-- 點擊小燈泡後展開的提示框 -->
+                    <div id="practiceHintPanel" class="hidden bg-amber-50 border-2 border-amber-400 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 flex-1">
+                            <span class="text-2xl shrink-0">💡</span>
+                            <p id="practiceHintText" class="font-black text-slate-900 text-sm sm:text-base leading-snug">
+                                提示內容
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="speakText(document.getElementById('practiceHintText').textContent, this)" class="speak-btn bg-amber-200 hover:bg-amber-300 text-slate-900 border-2 border-amber-500 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-black">
+                                🔊 聽提示
+                            </button>
+                            <button onclick="switchTab('stairs')" class="bg-white hover:bg-slate-100 text-slate-800 border-2 border-slate-300 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-black">
+                                看動畫 ↗
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5格數列題目卡片區 -->
+                <div class="w-full max-w-3xl mx-auto my-1">
+                    <div class="flex items-center justify-between text-xs sm:text-sm font-black text-slate-600 px-2 mb-1.5">
+                        <span class="bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-300">⬆️ 最左邊最高（最大）</span>
+                        <span>每往右一格少 10 (-10)</span>
+                        <span class="bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-300">最右邊最低（最小） ⬇️</span>
+                    </div>
+
+                    <!-- 專為第一格挖空設計的「支持策略互動工具列」（統一乾淨淺灰藍底，減少按鈕顏色雜亂） -->
+                    <div id="firstBlankSupportBar" class="hidden mb-2.5 bg-slate-100 border-2 border-slate-300 rounded-2xl p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 text-slate-800 font-black text-xs sm:text-sm">
+                            <span class="text-lg">🛠️</span>
+                            <span>幫忙小工具：</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                            <button id="btnSupportHideHundreds" onclick="toggleSupportHideHundreds()" class="btn-jelly bg-white hover:bg-sky-50 text-slate-800 border-2 border-slate-400 px-2.5 py-1 rounded-xl font-black text-xs sm:text-sm flex items-center gap-1">
+                                <span>✋</span>
+                                <span id="btnSupportHideText">遮住百位數</span>
+                            </button>
+                            <button id="btnSupportStairs" onclick="toggleSupportStairs()" class="btn-jelly bg-white hover:bg-sky-50 text-slate-800 border-2 border-slate-400 px-2.5 py-1 rounded-xl font-black text-xs sm:text-sm flex items-center gap-1">
+                                <span>🪜</span>
+                                <span id="btnSupportStairsText">階梯高度</span>
+                            </button>
+                            <button id="btnSupportRhythm" onclick="playSupportCountdown()" class="btn-jelly bg-white hover:bg-sky-50 text-slate-800 border-2 border-slate-400 px-2.5 py-1 rounded-xl font-black text-xs sm:text-sm flex items-center gap-1">
+                                <span>🎵</span>
+                                <span>念節拍</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="practiceSlotsGrid" class="grid grid-cols-5 gap-1.5 sm:gap-3 items-end">
+                        <!-- JS 動態生成 5 個數列卡片 -->
+                    </div>
+                </div>
+
+                <!-- 即時教學回饋橫幅 -->
+                <div id="practiceFeedbackBox" class="min-h-[54px] rounded-2xl px-4 py-2.5 flex items-center justify-center text-center font-black text-base sm:text-lg bg-slate-50 border-2 border-slate-200 text-slate-700">
+                    👇 點選下方的數字卡片，放進發亮的空格裡！
+                </div>
+
+                <!-- 下方數字選項卡片列 -->
+                <div class="bg-slate-50 border-2 border-slate-200 rounded-3xl p-3 flex flex-col items-center gap-2">
+                    <span class="text-xs sm:text-sm font-black text-slate-600">請選擇數字卡片（點已填好的格子可拿回來修改）：</span>
+                    <div id="practiceOptionsGrid" class="flex flex-wrap justify-center gap-2.5 sm:gap-4">
+                        <!-- JS 動態生成選項按鈕 -->
+                    </div>
+                </div>
+
+                <!-- 底部操作按鈕列：全部重選 / 檢查答案 / 下一題 -->
+                <div class="flex items-center justify-center gap-3 pt-1">
+                    <button id="practiceClearBtn" onclick="clearCurrentPracticeAnswers()" class="btn-jelly bg-slate-200 hover:bg-slate-300 text-slate-800 font-black text-base sm:text-lg py-3 px-5 rounded-2xl border-2 border-slate-300 flex items-center gap-1.5">
+                        <span>🔄</span>
+                        <span>全部重選</span>
+                    </button>
+                    <button id="practiceCheckBtn" onclick="checkPracticeAnswer()" class="btn-jelly bg-sky-600 hover:bg-sky-700 text-white font-black text-lg sm:text-2xl py-3 px-8 sm:px-10 rounded-2xl border-2 border-sky-700 flex items-center gap-2">
+                        <span>✅</span>
+                        <span>檢查答案</span>
+                    </button>
+                    <button id="practiceNextBtn" onclick="nextPracticeQuestion()" class="hidden btn-jelly bg-emerald-600 hover:bg-emerald-700 text-white font-black text-lg sm:text-2xl py-3 px-8 sm:px-10 rounded-2xl border-2 border-emerald-700 flex items-center gap-2">
+                        <span id="practiceNextBtnText">下一題</span>
+                        <span>➡️</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 10題全部過關慶祝畫面（含教師教學紀錄與錯誤追蹤表） -->
+            <div id="practiceCompleteScreen" class="hidden flex-1 flex-col items-center justify-start text-center py-4 gap-3 overflow-y-auto">
+                <div class="flex items-center gap-3">
+                    <span class="text-4xl sm:text-5xl">🏆</span>
+                    <div class="text-left">
+                        <h2 class="text-xl sm:text-3xl font-black text-sky-900">
+                            太棒了！10 題全部完成！
+                        </h2>
+                        <p class="text-xs sm:text-base font-bold text-slate-600">
+                            你已經學會「減 10 數列」的方法，連第一格也難不倒你囉！
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 教師觀察用：作答結果與錯誤追蹤紀錄表 -->
+                <div class="w-full max-w-3xl bg-slate-50 border-2 border-slate-300 rounded-2xl p-3 sm:p-4 text-left flex flex-col gap-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-200 pb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xl">📋</span>
+                            <h3 class="font-black text-slate-900 text-base sm:text-lg">作答結果與錯誤追蹤紀錄</h3>
+                        </div>
+                        <button id="btnCopyReport" onclick="copyPracticeReport()" class="btn-jelly bg-sky-600 hover:bg-sky-700 text-white border-2 border-sky-700 px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm flex items-center gap-1.5">
+                            <span>📄</span>
+                            <span id="btnCopyReportText">複製紀錄文字</span>
+                        </button>
+                    </div>
+
+                    <!-- 總覽數據卡片（一次過關率、總錯誤次數、前後半段錯誤變化趨勢） -->
+                    <div id="reportSummaryCards" class="grid grid-cols-3 gap-2 text-center">
+                        <!-- JS 動態填入總覽指標 -->
+                    </div>
+
+                    <!-- 逐題作答明細表 -->
+                    <div class="overflow-x-auto bg-white rounded-xl border border-slate-300">
+                        <table class="w-full text-xs sm:text-sm border-collapse">
+                            <thead>
+                                <tr class="bg-sky-100 text-sky-950 font-black border-b-2 border-sky-200">
+                                    <th class="py-2 px-2 text-center w-12">題號</th>
+                                    <th class="py-2 px-2 text-left">題目數列</th>
+                                    <th class="py-2 px-2 text-center w-20">錯誤次數</th>
+                                    <th class="py-2 px-2 text-left">錯誤細節與使用提示紀錄</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reportTableBody" class="divide-y divide-slate-200 font-bold text-slate-800">
+                                <!-- JS 動態填入 10 題作答明細 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-3 pt-1">
+                    <button onclick="speakText('太棒了！10題全部完成！你已經學會減10數列的方法，最前面的第一格也難不倒你囉！', this)" class="speak-btn btn-jelly bg-sky-600 hover:bg-sky-700 text-white font-black text-base sm:text-lg py-2.5 px-5 rounded-2xl border-2 border-sky-700">
+                        🔊 聽表揚
+                    </button>
+                    <button onclick="restartPractice()" class="btn-jelly bg-white hover:bg-slate-100 text-slate-800 font-black text-base sm:text-lg py-2.5 px-5 rounded-2xl border-2 border-slate-300">
+                        🔄 再練習一次
+                    </button>
+                    <button onclick="switchTab('stairs')" class="btn-jelly bg-white hover:bg-slate-100 text-slate-800 font-black text-base sm:text-lg py-2.5 px-5 rounded-2xl border-2 border-slate-300">
+                        🐸 回去看動畫
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 底部控制按鈕列：上一步 / 重播 / 下一步 (僅教學動畫分頁顯示) -->
+        <footer id="animationFooter" class="w-full pt-3 mt-2 border-t-2 border-slate-200 flex items-center justify-between gap-2 sm:gap-4">
+            <button id="prevStepBtn" onclick="changeStep(-1)" class="btn-jelly bg-slate-200 hover:bg-slate-300 disabled:opacity-40 disabled:pointer-events-none text-slate-800 font-black text-base sm:text-xl py-3 px-4 sm:px-6 rounded-2xl border-2 border-slate-300 flex items-center gap-1">
+                <span>⬅️</span>
+                <span>上一步</span>
+            </button>
+
+            <button id="replayStepBtn" onclick="replayCurrentStep()" class="btn-jelly bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-base sm:text-lg py-3 px-4 rounded-2xl border-2 border-slate-300 flex items-center gap-1">
+                <span>🔄</span>
+                <span class="hidden sm:inline">再看一次</span>
+            </button>
+
+            <button id="nextStepBtn" onclick="changeStep(1)" class="btn-jelly bg-sky-600 hover:bg-sky-700 text-white font-black text-lg sm:text-2xl py-3 px-6 sm:px-8 rounded-2xl border-2 border-sky-700 flex items-center gap-2">
+                <span id="nextBtnText">下一步</span>
+                <span id="nextBtnIcon">➡️</span>
+            </button>
+        </footer>
+    </main>
+
+    <!-- 過關祝賀小提示浮層 -->
+    <div id="celebrateBanner" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-emerald-600 text-white font-black text-lg sm:text-2xl px-6 py-3 rounded-full shadow-lg border-4 border-white flex items-center gap-2">
+        <span>🎉</span>
+        <span id="celebrateText">太棒了！你學會找第一格囉！</span>
+        <span>⭐</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 台灣國語語音朗讀 (Web Speech API) 與清脆音效 (Tone.js)
+        // ==========================================
+        let ttsEnabled = true;
+        let soundEnabled = true;
+        let currentTab = 'stairs'; // 'stairs' | 'magic' | 'practice'
+        let currentStep = 0;       // 0 ~ 3
+        let activeSpeakBtn = null;
+
+        function stopSpeech() {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+            if (activeSpeakBtn) {
+                activeSpeakBtn.classList.remove('is-speaking');
+                activeSpeakBtn = null;
+            }
+        }
+
+        function speakText(text, btnElement = null, onComplete = null) {
+            stopSpeech();
+            if (!ttsEnabled && !btnElement) {
+                if (onComplete) onComplete();
+                return;
+            }
+            if (!('speechSynthesis' in window)) {
+                if (onComplete) onComplete();
+                return;
+            }
+
+            const cleanText = text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
+            if (!cleanText) {
+                if (onComplete) onComplete();
+                return;
+            }
+
+            const utter = new SpeechSynthesisUtterance(cleanText);
+            utter.lang = 'zh-TW';
+            utter.rate = 0.88; // 稍微放慢語速，適合二年級學生聆聽
+            utter.pitch = 1.08;
+
+            const voices = window.speechSynthesis.getVoices();
+            const twVoice = voices.find(v => v.lang === 'zh-TW') || voices.find(v => v.lang.includes('zh'));
+            if (twVoice) utter.voice = twVoice;
+
+            if (btnElement) {
+                activeSpeakBtn = btnElement;
+                btnElement.classList.add('is-speaking');
+            }
+
+            let finished = false;
+            const handleFinish = () => {
+                if (finished) return;
+                finished = true;
+                if (activeSpeakBtn) {
+                    activeSpeakBtn.classList.remove('is-speaking');
+                    activeSpeakBtn = null;
+                }
+                if (onComplete) onComplete();
+            };
+
+            utter.onend = handleFinish;
+            utter.onerror = handleFinish;
+
+            window.speechSynthesis.speak(utter);
+        }
+
+        function toggleTTS() {
+            ttsEnabled = !ttsEnabled;
+            const btn = document.getElementById('ttsToggleBtn');
+            const icon = document.getElementById('ttsIcon');
+            const txt = document.getElementById('ttsText');
+            if (ttsEnabled) {
+                icon.textContent = '🗣️';
+                txt.textContent = '自動朗讀：開';
+                btn.className = 'btn-jelly bg-sky-100 hover:bg-sky-200 text-sky-900 border-2 border-sky-400 px-3 py-2 rounded-2xl font-black text-xs sm:text-sm flex items-center gap-1.5';
+                speakText('自動朗讀已開啟');
+            } else {
+                stopSpeech();
+                icon.textContent = '🤐';
+                txt.textContent = '自動朗讀：關';
+                btn.className = 'btn-jelly bg-slate-100 hover:bg-slate-200 text-slate-500 border-2 border-slate-300 px-3 py-2 rounded-2xl font-black text-xs sm:text-sm flex items-center gap-1.5';
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('soundIcon');
+            const txt = document.getElementById('soundText');
+            icon.textContent = soundEnabled ? '🔊' : '🔇';
+            txt.textContent = soundEnabled ? '音效開' : '音效關';
+        }
+
+        function playSFX(type) {
+            if (!soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const synth = new Tone.Synth().toDestination();
+                const now = Tone.now();
+                if (type === 'hop') {
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.08);
+                } else if (type === 'pop') {
+                    synth.triggerAttackRelease('G4', '32n', now);
+                } else if (type === 'magic') {
+                    synth.triggerAttackRelease('E5', '16n', now);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.07);
+                    synth.triggerAttackRelease('C6', '8n', now + 0.14);
+                } else if (type === 'success') {
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.09);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.18);
+                    synth.triggerAttackRelease('C6', '4n', now + 0.27);
+                } else if (type === 'error') {
+                    synth.triggerAttackRelease('E3', '8n', now);
+                    synth.triggerAttackRelease('C3', '8n', now + 0.12);
+                }
+            } catch (e) {
+                // 忽略音訊自動播放限制
+            }
+        }
+
+        function spawnStars(x, y, count = 12) {
+            const emojis = ['⭐', '✨', '🌟', '🎉'];
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('div');
+                el.className = 'star-particle text-2xl sm:text-3xl';
+                el.textContent = emojis[i % emojis.length];
+                el.style.left = `${x}px`;
+                el.style.top = `${y}px`;
+                const angle = (Math.PI * 2 * i) / count;
+                const dist = 60 + Math.random() * 80;
+                el.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+                el.style.setProperty('--ty', `${Math.sin(angle) * dist - 40}px`);
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 950);
+            }
+        }
+
+        function speakCurrentNarration() {
+            const txt = document.getElementById('narrationText').textContent;
+            const btn = document.getElementById('btnSpeakNarration');
+            speakText(txt, btn);
+        }
+
+        function speakPracticeQuestion(btn = null) {
+            const q = PRACTICE_QUESTIONS[practiceIndex];
+            if (!q) return;
+            const seqRead = q.seq.map((num, idx) => {
+                if (q.blanks.includes(idx)) {
+                    return userSlotValues[idx] ? `${userSlotValues[idx].value}` : '多少';
+                }
+                return `${num}`;
+            }).join('、');
+            speakText(`${q.guide} 題目是：${seqRead}`, btn);
+        }
+
+        // ==========================================
+        // 2. 教學動畫資料與控制 (下樓梯情境 & 遮百位魔法)
+        // ==========================================
+        const STAIRS_STEPS = [
+            {
+                avatar: '🐸',
+                text: '數字正在下樓梯，每下一階就少 10！',
+                speech: '數字正在下樓梯，每下一階就少 10！'
+            },
+            {
+                avatar: '🐸',
+                text: '先往下跳！140 少 10 是 130，再少 10 是 120。',
+                speech: '先往下跳！140 少 10 是 130，再少 10 是 120。'
+            },
+            {
+                avatar: '🤔',
+                text: '哇！小青蛙抬頭看：剛才是從哪一階跳下來的呢？',
+                speech: '哇！小青蛙抬頭看：剛才是從哪一階跳下來的呢？'
+            },
+            {
+                avatar: '👑',
+                text: '最上面最高，要比 150 多 10！點點看哪一根柱子適合放最上面？',
+                speech: '最上面最高，要比 150 多 10！點點看哪一根柱子適合放最上面？'
+            }
+        ];
+
+        const MAGIC_STEPS = [
+            {
+                avatar: '🪄',
+                text: '數字太大看不出來？來變個「遮住百位數」小魔法！',
+                speech: '數字太大看不出來？來變個遮住百位數小魔法！'
+            },
+            {
+                avatar: '✋',
+                text: '用小手掌蓋住紅色的「1」！後面的 50 和 40 變清楚了！',
+                speech: '用小手掌蓋住紅色的 1！後面的 50 和 40 變清楚了！'
+            },
+            {
+                avatar: '🎵',
+                text: '先看後面：50、40、30、20！那 50 前面多 10 是多少呢？',
+                speech: '' // 第 3 步改由三階段動畫精準配合語音帶讀，避免與預設旁白重疊
+            },
+            {
+                avatar: '🎉',
+                text: '魔法解除！把「1」放回去，答案就是 160！',
+                speech: '魔法解除！把 1 放回去，答案就是 160！'
+            }
+        ];
+
+        let stairSolvedInAnim = false;
+        let stairHopTimers = [];
+        let magicStepTimers = [];
+
+        function clearStairHopTimers() {
+            stairHopTimers.forEach(t => clearTimeout(t));
+            stairHopTimers = [];
+        }
+
+        function clearMagicStepTimers() {
+            magicStepTimers.forEach(t => clearTimeout(t));
+            magicStepTimers = [];
+        }
+
+        function switchTab(tab) {
+            playSFX('pop');
+            stopSpeech();
+            clearStairHopTimers();
+            clearMagicStepTimers();
+            currentTab = tab;
+
+            const tabStairs = document.getElementById('tabStairs');
+            const tabMagic = document.getElementById('tabMagic');
+            const tabPractice = document.getElementById('tabPractice');
+
+            const sceneStairs = document.getElementById('sceneStairs');
+            const sceneMagic = document.getElementById('sceneMagic');
+            const scenePractice = document.getElementById('scenePractice');
+
+            const animHeader = document.getElementById('animationHeader');
+            const animFooter = document.getElementById('animationFooter');
+
+            // 資源班低干擾設計：三個分頁全部使用統一的「白底＋淺藍框」，只有目前選中的分頁變深藍色
+            tabStairs.className = 'btn-jelly bg-white text-slate-700 border-4 border-sky-200 py-2.5 sm:py-3 px-2 sm:px-4 rounded-3xl text-sm sm:text-lg md:text-xl font-black flex items-center justify-center gap-1.5';
+            tabMagic.className = 'btn-jelly bg-white text-slate-700 border-4 border-sky-200 py-2.5 sm:py-3 px-2 sm:px-4 rounded-3xl text-sm sm:text-lg md:text-xl font-black flex items-center justify-center gap-1.5';
+            tabPractice.className = 'btn-jelly bg-white text-slate-700 border-4 border-sky-200 py-2.5 sm:py-3 px-2 sm:px-4 rounded-3xl text-sm sm:text-lg md:text-xl font-black flex items-center justify-center gap-1.5';
+
+            sceneStairs.classList.add('hidden');
+            sceneStairs.classList.remove('flex');
+            sceneMagic.classList.add('hidden');
+            sceneMagic.classList.remove('flex');
+            scenePractice.classList.add('hidden');
+            scenePractice.classList.remove('flex');
+
+            if (tab === 'stairs') {
+                tabStairs.className = 'btn-jelly bg-sky-600 text-white border-4 border-sky-700 py-2.5 sm:py-3 px-2 sm:px-4 rounded-3xl text-sm sm:text-lg md:text-xl font-black flex items-center justify-center gap-1.5';
+                sceneStairs.classList.remove('hidden');
+                sceneStairs.classList.add('flex');
+                animHeader.classList.remove('hidden');
+                animFooter.classList.remove('hidden');
+                currentStep = 0;
+                stairSolvedInAnim = false;
+                renderStep();
+            } else if (tab === 'magic') {
+                tabMagic.className = 'btn-jelly bg-sky-600 text-white border-4 border-sky-700 py-2.5 sm:py-3 px-2 sm:px-4 rounded-3xl text-sm sm:text-lg md:text-xl font-black flex items-center justify-center gap-1.5';
+                sceneMagic.classList.remove('hidden');
+                sceneMagic.classList.add('flex');
+                animHeader.classList.remove('hidden');
+                animFooter.classList.remove('hidden');
+                currentStep = 0;
+                renderStep();
+            } else if (tab === 'practice') {
+                tabPractice.className = 'btn-jelly bg-sky-600 text-white border-4 border-sky-700 py-2.5 sm:py-3 px-2 sm:px-4 rounded-3xl text-sm sm:text-lg md:text-xl font-black flex items-center justify-center gap-1.5';
+                scenePractice.classList.remove('hidden');
+                scenePractice.classList.add('flex');
+                animHeader.classList.add('hidden');
+                animFooter.classList.add('hidden');
+                renderPracticeQuestion(true);
+            }
+        }
+
+        function changeStep(delta) {
+            if (currentTab === 'practice') return;
+            const next = currentStep + delta;
+            if (next < 0) return;
+            if (next > 3) {
+                if (currentTab === 'stairs') {
+                    switchTab('magic');
+                } else {
+                    switchTab('practice');
+                }
+                return;
+            }
+            playSFX('hop');
+            currentStep = next;
+            renderStep();
+        }
+
+        function replayCurrentStep() {
+            playSFX('pop');
+            renderStep();
+        }
+
+        function renderStep() {
+            const steps = currentTab === 'stairs' ? STAIRS_STEPS : MAGIC_STEPS;
+            const stepData = steps[currentStep];
+
+            document.getElementById('sceneBadge').textContent = `第 ${currentStep + 1} 步 / 共 4 步`;
+            document.getElementById('narrationAvatar').textContent = stepData.avatar;
+            document.getElementById('narrationText').textContent = stepData.text;
+
+            const dots = document.getElementById('stepDots').children;
+            const activeColor = 'bg-sky-600';
+            for (let i = 0; i < dots.length; i++) {
+                dots[i].className = `w-3.5 h-3.5 rounded-full transition-colors ${i === currentStep ? activeColor : 'bg-slate-200'}`;
+            }
+
+            document.getElementById('prevStepBtn').disabled = (currentStep === 0);
+            const nextBtnText = document.getElementById('nextBtnText');
+            if (currentStep === 3) {
+                nextBtnText.textContent = currentTab === 'stairs' ? '學下一招魔法' : '去闖關挑戰';
+            } else {
+                nextBtnText.textContent = '下一步';
+            }
+
+            if (currentTab === 'stairs') {
+                renderStairsStep();
+            } else if (currentTab === 'magic') {
+                renderMagicStep();
+            }
+
+            if (stepData.speech) {
+                speakText(stepData.speech);
+            }
+        }
+
+        function renderStairsStep() {
+            clearStairHopTimers();
+            const frog = document.getElementById('frogCharacter');
+            const frogBody = document.getElementById('frogBody');
+            const frogThought = document.getElementById('frogThought');
+            const stair1 = document.getElementById('stair1');
+            const stair1Label = document.getElementById('stair1Label');
+            const stair4Label = document.getElementById('stair4Label');
+            const stair5Label = document.getElementById('stair5Label');
+            const choiceBox = document.getElementById('stairsChoiceBox');
+
+            const isMobile = window.innerWidth < 640;
+            const heights = isMobile ? [202, 167, 132, 97, 64] : [232, 192, 152, 112, 76];
+            const leftPositions = ['6%', '25%', '44%', '63%', '82%'];
+
+            // 重置狀態
+            frogThought.classList.add('hidden');
+            stair1.classList.remove('animate-glow-step');
+            choiceBox.classList.add('hidden');
+
+            if (currentStep === 0) {
+                stair1Label.textContent = '?';
+                stair4Label.textContent = '( )';
+                stair5Label.textContent = '( )';
+                frog.style.left = leftPositions[1];
+                frog.style.bottom = `${heights[1]}px`;
+            } else if (currentStep === 1) {
+                // 小青蛙從 150 一階一階往下跳：140 -> 130 -> 120
+                stair1Label.textContent = '?';
+                stair4Label.textContent = '( )';
+                stair5Label.textContent = '( )';
+                frog.style.left = leftPositions[1];
+                frog.style.bottom = `${heights[1]}px`;
+
+                // 第一跳：150 -> 140
+                stairHopTimers.push(setTimeout(() => {
+                    playSFX('hop');
+                    frog.style.left = leftPositions[2];
+                    frog.style.bottom = `${heights[2]}px`;
+                    frogBody.classList.remove('animate-frog-hop');
+                    void frogBody.offsetWidth;
+                    frogBody.classList.add('animate-frog-hop');
+                }, 400));
+
+                // 第二跳：140 -> 130 並亮出 130
+                stairHopTimers.push(setTimeout(() => {
+                    playSFX('hop');
+                    frog.style.left = leftPositions[3];
+                    frog.style.bottom = `${heights[3]}px`;
+                    frogBody.classList.remove('animate-frog-hop');
+                    void frogBody.offsetWidth;
+                    frogBody.classList.add('animate-frog-hop');
+                    stair4Label.innerHTML = '<span class="text-rose-600">1</span>30';
+                    stair4Label.className = 'bg-white text-slate-900 font-black text-lg sm:text-2xl px-2 py-1 sm:px-3 sm:py-1.5 rounded-xl border-2 border-sky-500 animate-beat';
+                }, 1300));
+
+                // 第三跳：130 -> 120 並亮出 120
+                stairHopTimers.push(setTimeout(() => {
+                    playSFX('hop');
+                    frog.style.left = leftPositions[4];
+                    frog.style.bottom = `${heights[4]}px`;
+                    frogBody.classList.remove('animate-frog-hop');
+                    void frogBody.offsetWidth;
+                    frogBody.classList.add('animate-frog-hop');
+                    stair5Label.innerHTML = '<span class="text-rose-600">1</span>20';
+                    stair5Label.className = 'bg-white text-slate-900 font-black text-lg sm:text-2xl px-2 py-0.5 sm:px-3 sm:py-1 rounded-xl border-2 border-sky-500 animate-beat';
+                }, 2200));
+            } else if (currentStep === 2) {
+                stair1Label.textContent = '?';
+                stair4Label.innerHTML = '<span class="text-rose-600">1</span>30';
+                stair5Label.innerHTML = '<span class="text-rose-600">1</span>20';
+                frog.style.left = leftPositions[1];
+                frog.style.bottom = `${heights[1]}px`;
+                frogThought.classList.remove('hidden');
+                stair1.classList.add('animate-glow-step');
+            } else if (currentStep === 3) {
+                stair4Label.innerHTML = '<span class="text-rose-600">1</span>30';
+                stair5Label.innerHTML = '<span class="text-rose-600">1</span>20';
+                choiceBox.classList.remove('hidden');
+                if (stairSolvedInAnim) {
+                    stair1Label.innerHTML = '<span class="text-rose-600">1</span>60';
+                    frog.style.left = leftPositions[0];
+                    frog.style.bottom = `${heights[0]}px`;
+                } else {
+                    stair1Label.textContent = '?';
+                    stair1.classList.add('animate-glow-step');
+                    frog.style.left = leftPositions[1];
+                    frog.style.bottom = `${heights[1]}px`;
+                }
+            }
+        }
+
+        function selectStairAnswer(val) {
+            if (val === 130) {
+                playSFX('error');
+                const btn130 = document.getElementById('btnChoice130');
+                btn130.classList.remove('animate-shake');
+                void btn130.offsetWidth;
+                btn130.classList.add('animate-shake');
+                const msg = '130 比 150 還要矮喔！最上面一階最高，要選比 150 高的數字！';
+                document.getElementById('narrationText').textContent = '🤔 ' + msg;
+                speakText(msg);
+            } else if (val === 160) {
+                playSFX('success');
+                stairSolvedInAnim = true;
+                const isMobile = window.innerWidth < 640;
+                const topH = isMobile ? 202 : 232;
+                const frog = document.getElementById('frogCharacter');
+                const frogBody = document.getElementById('frogBody');
+
+                document.getElementById('stair1Label').textContent = '160';
+                frog.style.left = '6%';
+                frog.style.bottom = `${topH}px`;
+                frogBody.classList.remove('animate-frog-hop');
+                void frogBody.offsetWidth;
+                frogBody.classList.add('animate-frog-hop');
+
+                const msg = '答對了！最上面最高，160 比 150 多 10，小青蛙成功跳上最高階囉！';
+                document.getElementById('narrationText').textContent = '🎉 ' + msg;
+                speakText(msg);
+
+                const rect = document.getElementById('stair1').getBoundingClientRect();
+                spawnStars(rect.left + rect.width / 2, rect.top + 30, 15);
+            }
+        }
+
+        function renderMagicStep() {
+            clearMagicStepTimers();
+            const spellLabel = document.getElementById('magicSpellLabel');
+            const rhythmBar = document.getElementById('rhythmBar');
+            const rhythmBarText = document.getElementById('rhythmBarText');
+            const narrationText = document.getElementById('narrationText');
+            const wraps = [0, 1, 2, 3, 4].map(i => document.getElementById(`hundredsWrap${i}`));
+            const hands = [0, 1, 2, 3, 4].map(i => document.getElementById(`hand${i}`));
+            const tens = [0, 1, 2, 3, 4].map(i => document.getElementById(`tens${i}`));
+
+            rhythmBar.classList.add('hidden');
+            wraps.forEach(w => w.classList.add('hidden'));
+            hands.forEach(h => h.classList.add('hidden'));
+
+            if (currentStep === 0) {
+                spellLabel.textContent = '準備施展「百位數隱形魔法」！';
+                [1, 2].forEach(idx => wraps[idx].classList.remove('hidden'));
+                tens[0].textContent = '( )';
+                tens[1].textContent = '50';
+                tens[2].textContent = '40';
+                tens[3].textContent = '( )';
+                tens[4].textContent = '( )';
+            } else if (currentStep === 1) {
+                playSFX('magic');
+                spellLabel.textContent = '✋ 小手掌精準蓋住紅色的「1」！';
+                [1, 2].forEach(idx => {
+                    wraps[idx].classList.remove('hidden');
+                    hands[idx].classList.remove('hidden');
+                });
+                tens[0].textContent = '( )';
+                tens[1].textContent = '50';
+                tens[2].textContent = '40';
+                tens[3].textContent = '( )';
+                tens[4].textContent = '( )';
+            } else if (currentStep === 2) {
+                runMagicStep3Sequence();
+            } else if (currentStep === 3) {
+                playSFX('success');
+                spellLabel.textContent = '✨ 魔法解除！把「1」全部變回來！';
+                const seqTens = ['60', '50', '40', '30', '20'];
+                seqTens.forEach((val, idx) => {
+                    wraps[idx].classList.remove('hidden');
+                    hands[idx].classList.add('hidden');
+                    tens[idx].textContent = val;
+                });
+            }
+        }
+
+        function replayMagicStep3Sequence() {
+            clearMagicStepTimers();
+            stopSpeech();
+            runMagicStep3Sequence();
+        }
+
+        // 直接從 60 到 20 跳動並完整念一遍（供「再念一遍」按鈕使用）
+        function playFullCountdownBeat(btn = null) {
+            clearMagicStepTimers();
+            stopSpeech();
+
+            const wraps = [0, 1, 2, 3, 4].map(i => document.getElementById(`hundredsWrap${i}`));
+            const hands = [0, 1, 2, 3, 4].map(i => document.getElementById(`hand${i}`));
+            const tens = [0, 1, 2, 3, 4].map(i => document.getElementById(`tens${i}`));
+            const fullTens = ['60', '50', '40', '30', '20'];
+
+            fullTens.forEach((val, idx) => {
+                wraps[idx].classList.remove('hidden');
+                hands[idx].classList.remove('hidden');
+                tens[idx].textContent = val;
+            });
+
+            document.getElementById('narrationText').textContent = '一起念一遍：60、50、40、30、20！';
+            document.getElementById('rhythmBarText').textContent = '一起念一遍：60 、 50 、 40 、 30 、 20！';
+
+            [0, 1, 2, 3, 4].forEach((cardIdx) => {
+                magicStepTimers.push(setTimeout(() => {
+                    playSFX('hop');
+                    const card = document.getElementById(`magicCard${cardIdx}`);
+                    card.classList.remove('animate-beat');
+                    void card.offsetWidth;
+                    card.classList.add('animate-beat');
+                }, 1100 + cardIdx * 650));
+            });
+
+            speakText('一起念一遍：60、50、40、30、20！', btn);
+        }
+
+        // 第 3 步三階段推理動畫：
+        // 1. 先讓後面的 50、40、30、20 依序跳動並完整唸完提問（此時第一格保持 ?）
+        // 2. 等第一段語音完整唸完並停頓思考後，才揭曉第一格變成 60
+        // 3. 最後再從 60 到 20 完整跳動帶念一遍！
+        function runMagicStep3Sequence() {
+            const spellLabel = document.getElementById('magicSpellLabel');
+            const rhythmBar = document.getElementById('rhythmBar');
+            const rhythmBarText = document.getElementById('rhythmBarText');
+            const narrationText = document.getElementById('narrationText');
+            const wraps = [0, 1, 2, 3, 4].map(i => document.getElementById(`hundredsWrap${i}`));
+            const hands = [0, 1, 2, 3, 4].map(i => document.getElementById(`hand${i}`));
+            const tens = [0, 1, 2, 3, 4].map(i => document.getElementById(`tens${i}`));
+
+            rhythmBar.classList.remove('hidden');
+            spellLabel.textContent = '🎵 先看後面四格倒數，再推算第一格！';
+            narrationText.textContent = '先念念看後面的：50、40、30、20！那 50 前面多 10 是多少？';
+            rhythmBarText.textContent = '先看後面：？ 、 50 、 40 、 30 、 20';
+
+            // 初始狀態：全部顯示小手掌遮住百位數 1，第一格維持「?」，後四格為 50, 40, 30, 20
+            const initialTens = ['?', '50', '40', '30', '20'];
+            initialTens.forEach((val, idx) => {
+                wraps[idx].classList.remove('hidden');
+                hands[idx].classList.remove('hidden');
+                tens[idx].textContent = val;
+            });
+
+            // 第一階段卡片跳動：配合語音「50、40、30、20」的節奏依序跳動（索引 1, 2, 3, 4）
+            [1, 2, 3, 4].forEach((cardIdx, stepOrder) => {
+                magicStepTimers.push(setTimeout(() => {
+                    playSFX('pop');
+                    const card = document.getElementById(`magicCard${cardIdx}`);
+                    card.classList.remove('animate-beat');
+                    void card.offsetWidth;
+                    card.classList.add('animate-beat');
+                }, 1400 + stepOrder * 650));
+            });
+
+            // 揭曉 60 並帶念整排的函式（確保前一段語音完整唸完才執行）
+            let stage2Triggered = false;
+            const triggerRevealAndFullRead = () => {
+                if (stage2Triggered || currentTab !== 'magic' || currentStep !== 2) return;
+                stage2Triggered = true;
+
+                // 停頓 1.2 秒讓學生思考，再揭曉第一格變成「60」
+                magicStepTimers.push(setTimeout(() => {
+                    if (currentTab !== 'magic' || currentStep !== 2) return;
+                    playSFX('magic');
+                    tens[0].textContent = '60';
+                    const card0 = document.getElementById('magicCard0');
+                    card0.classList.remove('animate-beat');
+                    void card0.offsetWidth;
+                    card0.classList.add('animate-beat');
+
+                    narrationText.textContent = '答對了！50 前面多 10 就是 60！我們一起從頭念一次！';
+                    rhythmBarText.textContent = '一起念一遍：60 、 50 、 40 、 30 、 20！';
+
+                    // 第三階段：從 60 到 20 整排依序跳動帶念一遍（索引 0, 1, 2, 3, 4）
+                    [0, 1, 2, 3, 4].forEach((cardIdx) => {
+                        magicStepTimers.push(setTimeout(() => {
+                            playSFX('hop');
+                            const card = document.getElementById(`magicCard${cardIdx}`);
+                            card.classList.remove('animate-beat');
+                            void card.offsetWidth;
+                            card.classList.add('animate-beat');
+                        }, 2400 + cardIdx * 650));
+                    });
+
+                    speakText('就是 60！我們從頭一起念一遍：60、50、40、30、20！');
+                }, 1200));
+            };
+
+            // 播放第一階段完整語音，唸完後自動銜接第二階段
+            speakText('先念念看後面的：50、40、30、20！那 50 前面多 10 是多少呢？', null, triggerRevealAndFullRead);
+
+            // 安全備援計時器（若裝置未啟用朗讀或自動朗讀關閉時也能順利進行）
+            magicStepTimers.push(setTimeout(triggerRevealAndFullRead, 7200));
+        }
+
+        // ==========================================
+        // 3. 場景三：10題三階段闖關練習題庫與邏輯 (全部控制在 200 以內，強化第一格挖空)
+        // ==========================================
+        const PRACTICE_QUESTIONS = [
+            // --- 第 1～2 題：熱身暖身（先建立往右少 10 的節奏，200 以內）---
+            {
+                stage: '暖身關：建立規律',
+                seq: [160, 150, 140, 130, 120],
+                blanks: [3, 4],
+                options: [130, 120, 110, 150],
+                guide: '先暖身！每往右一格就少 10，從 140 繼續往下數吧！',
+                hint: '遮住百位數「1」：60、50、40，接下來是 30 和 20，再把 1 放回去！'
+            },
+            {
+                stage: '暖身關：建立規律',
+                seq: [190, 180, 170, 160, 150],
+                blanks: [3, 4],
+                options: [160, 150, 140, 180],
+                guide: '再暖身一題！170 少 10 是多少呢？',
+                hint: '看十位數就好：90、80、70，接著是 60、50，前面加上百位數 1！'
+            },
+
+            // --- 第 3～10 題：核心挑戰（全部包含「第一格挖空」，200 以內循序漸進）---
+            {
+                stage: '挑戰一：第一格在哪裡？',
+                seq: [160, 150, 140, 130, 120],
+                blanks: [0, 3, 4],
+                options: [160, 130, 120, 110],
+                guide: '💡 秘訣：先填後面兩格，最後再回頭找最高的第一格！',
+                hint: '先填出 130、120！再看第一格最高，要比 150 多 10，就是 160！'
+            },
+            {
+                stage: '挑戰一：第一格在哪裡？',
+                seq: [180, 170, 160, 150, 140],
+                blanks: [0, 3, 4],
+                options: [180, 150, 140, 130],
+                guide: '💡 先把 160 後面的兩格填好，再看 170 前面最高那一格！',
+                hint: '遮住百位數 1：( )、70、60、50、40，最前面要比 70 多 10，就是 180！'
+            },
+            {
+                stage: '挑戰一：第一格在哪裡？',
+                seq: [150, 140, 130, 120, 110],
+                blanks: [0, 3, 4],
+                options: [150, 120, 110, 100],
+                guide: '💡 先填後面兩格！140 上面那一階最高，要比 140 多 10 喔！',
+                hint: '遮住百位數 1：( )、40、30、20、10，最前面就是 50，加上 1 變成 150！'
+            },
+            {
+                stage: '挑戰二：熟練第一格！',
+                seq: [170, 160, 150, 140, 130],
+                blanks: [0, 3, 4],
+                options: [170, 140, 130, 120],
+                guide: '💡 先填最後面兩格，再回頭看最前面最高的第一格！',
+                hint: '150 少 10 是 140、130；最前面比 160 多 10，就是 170！'
+            },
+            {
+                stage: '挑戰二：熟練第一格！',
+                seq: [190, 180, 170, 160, 150],
+                blanks: [0, 3, 4],
+                options: [190, 160, 150, 140],
+                guide: '💡 先填最後面兩格，排整齊後再找最前面第一格！',
+                hint: '遮住百位數 1：( )、80、70、( )、( )，倒數念念看：90、80、70、60、50！'
+            },
+            {
+                stage: '挑戰三：整百大關卡！',
+                seq: [200, 190, 180, 170, 160],
+                blanks: [0, 3, 4],
+                options: [200, 170, 160, 150],
+                guide: '🌟 第一格是整百大魔王！先填後面兩格，再想 190 多 10 是多少？',
+                hint: '190 再多 10 就會進位變成兩百！答案就是 200！'
+            },
+            {
+                stage: '挑戰三：跨百大關卡！',
+                seq: [120, 110, 100, 90, 80],
+                blanks: [0, 3, 4],
+                options: [120, 90, 80, 70],
+                guide: '🌟 小心！100 往右少 10 會變成二位數喔！第一格比 110 多 10！',
+                hint: '100 少 10 是 90、80；最左邊第一格比 110 多 10，是 120！'
+            },
+            {
+                stage: '終極魔王：綜合挑戰！',
+                seq: [130, 120, 110, 100, 90],
+                blanks: [0, 3, 4],
+                options: [130, 100, 90, 80],
+                guide: '🏆 最後一題！先填最後面兩格，再找出最高的第一格！',
+                hint: '110 少 10 是 100、90；最前面第一格比 120 多 10，就是 130！'
+            }
+        ];
+
+        let practiceIndex = 0;               // 目前題號 (0~9)
+        let practiceSolved = Array(10).fill(false);
+        let practiceLogs = [];               // 記錄每一題的錯誤次數、填錯內容與使用的支持策略
+        let userSlotValues = {};             // { slotIndex: { value: 130, optIdx: 0 } }
+        let selectedSlotIdx = null;          // 目前選取要填入的格子索引
+        let hintVisible = false;             // 小燈泡提示是否展開
+        let questionCompleted = false;       // 本題是否已答對
+        let supportHideHundreds = false;     // 支持策略1：遮住百位數模式
+        let supportStairsMode = false;       // 支持策略2：階梯高度視覺化模式
+        let firstBoxWrongCount = 0;          // 記錄本題第一格答錯次數，自動放大視覺支持
+        let consecutiveWrongCount = 0;       // 記錄本題「連續答錯」總次數（2次開遮百位、3次開念節拍）
+        let nextBtnReady = false;            // 是否已完整聽完語音才允許按「下一題」
+        let nextBtnUnlockTimer = null;       // 安全備援計時器，避免裝置無語音時永久鎖定
+
+        function clearNextBtnUnlockTimer() {
+            if (nextBtnUnlockTimer) {
+                clearTimeout(nextBtnUnlockTimer);
+                nextBtnUnlockTimer = null;
+            }
+        }
+
+        // 初始化 10 題作答紀錄陣列
+        function initAllPracticeLogs() {
+            practiceLogs = PRACTICE_QUESTIONS.map((q, idx) => ({
+                qNum: idx + 1,
+                stage: q.stage,
+                seq: q.seq,
+                blanks: q.blanks,
+                wrongAttempts: 0,       // 本題答錯幾次
+                errorDetails: [],       // 每次答錯的詳細描述（例如：第1次：第一格誤填 140）
+                usedSupports: new Set() // 記錄本題啟動或使用的支持策略
+            }));
+        }
+
+        // 初始化本題作答狀態（第3關自動把焦點放在後面空格，引導先填後面）
+        function initQuestionState() {
+            clearNextBtnUnlockTimer();
+            if (practiceLogs.length === 0) {
+                initAllPracticeLogs();
+            }
+            const q = PRACTICE_QUESTIONS[practiceIndex];
+            userSlotValues = {};
+            questionCompleted = false;
+            nextBtnReady = false;
+            firstBoxWrongCount = 0;
+            consecutiveWrongCount = 0;
+            // 若題目包含第一格挖空，預設開啟「階梯高度視覺化」讓學生一眼看出第一格最高
+            supportStairsMode = q.blanks.includes(0);
+            supportHideHundreds = false;
+            // 如果有多個空格且包含第0格，優先聚焦在後面的空格（引導先填後面）
+            const backBlanks = q.blanks.filter(idx => idx !== 0);
+            selectedSlotIdx = backBlanks.length > 0 ? backBlanks[0] : q.blanks[0];
+        }
+
+        // 渲染上方 10 顆星星集點條
+        function renderPracticeStars() {
+            const bar = document.getElementById('practiceStarsBar');
+            bar.innerHTML = '';
+            for (let i = 0; i < 10; i++) {
+                const star = document.createElement('span');
+                star.textContent = practiceSolved[i] ? '⭐' : '☆';
+                star.className = practiceSolved[i] ? 'text-amber-400 scale-110 transition-transform' : 'text-slate-300';
+                bar.appendChild(star);
+            }
+        }
+
+        // 渲染目前題目畫面（autoSpeak 為 true 時自動朗讀題目）
+        function renderPracticeQuestion(autoSpeak = true) {
+            const playArea = document.getElementById('practicePlayArea');
+            const completeScreen = document.getElementById('practiceCompleteScreen');
+
+            renderPracticeStars();
+
+            if (practiceIndex >= PRACTICE_QUESTIONS.length) {
+                playArea.classList.add('hidden');
+                completeScreen.classList.remove('hidden');
+                completeScreen.classList.add('flex');
+                renderPracticeReport();
+                if (autoSpeak) {
+                    speakText('太厲害了！10題全部過關！你已經完全學會減10數列的秘訣，連最難的第一格也難不倒你囉！');
+                }
+                return;
+            }
+
+            playArea.classList.remove('hidden');
+            completeScreen.classList.add('hidden');
+            completeScreen.classList.remove('flex');
+
+            // 取得目前題目（不再於每次重新渲染時誤觸 initQuestionState 清空已填答案）
+            const q = PRACTICE_QUESTIONS[practiceIndex];
+
+            // 更新關卡標籤與題號
+            document.getElementById('practiceStageBadge').textContent = q.stage;
+            document.getElementById('practiceCounter').innerHTML = `第 <span class="text-orange-600 text-xl sm:text-2xl">${practiceIndex + 1}</span> / 10 題`;
+            document.getElementById('practiceGuideText').textContent = q.guide;
+            document.getElementById('practiceHintText').textContent = q.hint;
+
+            // 控制「第一格挖空支持策略工具列」顯示與按鈕狀態（統一使用單一藍色高亮開啟狀態）
+            const supportBar = document.getElementById('firstBlankSupportBar');
+            if (q.blanks.includes(0)) {
+                supportBar.classList.remove('hidden');
+                const btnHide = document.getElementById('btnSupportHideHundreds');
+                const btnStairs = document.getElementById('btnSupportStairs');
+                btnHide.className = supportHideHundreds
+                    ? 'btn-jelly bg-sky-600 text-white border-2 border-sky-700 px-2.5 py-1 rounded-xl font-black text-xs sm:text-sm flex items-center gap-1'
+                    : 'btn-jelly bg-white hover:bg-sky-50 text-slate-800 border-2 border-slate-400 px-2.5 py-1 rounded-xl font-black text-xs sm:text-sm flex items-center gap-1';
+                document.getElementById('btnSupportHideText').textContent = supportHideHundreds ? '✋ 已遮百位' : '✋ 遮住百位數';
+
+                btnStairs.className = supportStairsMode
+                    ? 'btn-jelly bg-sky-600 text-white border-2 border-sky-700 px-2.5 py-1 rounded-xl font-black text-xs sm:text-sm flex items-center gap-1'
+                    : 'btn-jelly bg-white hover:bg-sky-50 text-slate-800 border-2 border-slate-400 px-2.5 py-1 rounded-xl font-black text-xs sm:text-sm flex items-center gap-1';
+                document.getElementById('btnSupportStairsText').textContent = supportStairsMode ? '🪜 階梯：開' : '🪜 階梯高度';
+            } else {
+                supportBar.classList.add('hidden');
+            }
+
+            if (autoSpeak) {
+                speakPracticeQuestion();
+            }
+
+            // 提示面板顯示狀態
+            const hintPanel = document.getElementById('practiceHintPanel');
+            if (hintVisible) {
+                hintPanel.classList.remove('hidden');
+            } else {
+                hintPanel.classList.add('hidden');
+            }
+
+            // 渲染 5 個數列格子（支援階梯高度視覺化與百位數遮罩）
+            const slotsGrid = document.getElementById('practiceSlotsGrid');
+            slotsGrid.innerHTML = '';
+
+            // 階梯高度對應表（由左到右遞減，強化第一格「最高最大」的視覺感知）
+            const stairHeights = [
+                'min-h-[126px] sm:min-h-[164px]',
+                'min-h-[112px] sm:min-h-[144px]',
+                'min-h-[98px] sm:min-h-[124px]',
+                'min-h-[84px] sm:min-h-[106px]',
+                'min-h-[70px] sm:min-h-[88px]'
+            ];
+
+            // 格式化數字顯示：資源班版本【預設永遠以紅色標示百位數】，建立一致的位值視覺規則！
+            function formatCardNumber(numberVal) {
+                const str = String(numberVal);
+                if (str.length < 3) return `<span>${str}</span>`;
+                if (supportHideHundreds) {
+                    return `<span class="inline-flex items-center"><span class="bg-slate-200 text-slate-700 border border-slate-400 rounded-md px-1 mr-0.5 text-base sm:text-xl">✋</span><span>${str.slice(1)}</span></span>`;
+                }
+                return `<span class="text-rose-600">${str[0]}</span><span>${str.slice(1)}</span>`;
+            }
+
+            q.seq.forEach((num, idx) => {
+                const isBlank = q.blanks.includes(idx);
+                const filledObj = userSlotValues[idx];
+                const isSelected = (selectedSlotIdx === idx && !questionCompleted);
+                const isFirstBox = (idx === 0 && isBlank);
+                const heightClass = supportStairsMode ? stairHeights[idx] : 'min-h-[86px] sm:min-h-[116px]';
+
+                const cell = document.createElement('button');
+                cell.type = 'button';
+
+                if (!isBlank) {
+                    // 題目原本給的固定數字卡（統一白底黑字＋紅色百位）
+                    cell.onclick = () => {
+                        playSFX('pop');
+                        speakText(`${num}`, cell);
+                    };
+                    cell.className = `bg-white hover:bg-slate-50 border-4 border-slate-300 rounded-2xl sm:rounded-3xl py-3 sm:py-4 flex flex-col items-center justify-center text-2xl sm:text-4xl md:text-5xl font-black text-slate-900 cursor-pointer active:scale-95 transition-all ${heightClass}`;
+                    cell.innerHTML = `
+                        <div>${formatCardNumber(num)}</div>
+                        ${supportStairsMode ? `<span class="text-[10px] sm:text-xs font-bold text-slate-400 mt-1">第 ${idx + 1} 階</span>` : ''}
+                    `;
+                } else {
+                    // 學生要填答的空格（嚴格功能性色彩：琥珀黃＝待填空格、淺藍＝已填待檢查、綠色＝答對）
+                    cell.onclick = () => handleSlotClick(idx);
+
+                    let borderClass = 'border-dashed border-amber-400 bg-amber-50';
+                    if (questionCompleted) {
+                        borderClass = 'border-solid border-emerald-600 bg-emerald-100 text-emerald-950';
+                    } else if (isSelected) {
+                        borderClass = 'border-solid border-amber-500 bg-amber-100 ring-4 ring-amber-300 scale-105 shadow-md';
+                    } else if (filledObj) {
+                        borderClass = 'border-solid border-sky-500 bg-sky-50 text-slate-900';
+                    }
+
+                    cell.className = `transition-all rounded-2xl sm:rounded-3xl py-2.5 sm:py-4 flex flex-col items-center justify-center border-4 ${heightClass} ${borderClass}`;
+
+                    if (filledObj) {
+                        cell.innerHTML = `
+                            ${isFirstBox ? '<span class="text-[10px] sm:text-xs font-black bg-amber-200 text-slate-900 px-1.5 py-0.5 rounded-full mb-0.5">最高第一格</span>' : ''}
+                            <div class="text-2xl sm:text-4xl md:text-5xl font-black">${formatCardNumber(filledObj.value)}</div>
+                            ${!questionCompleted ? '<span class="text-[10px] sm:text-xs font-bold text-sky-700 mt-0.5">點擊修改</span>' : '<span class="text-xs font-black text-emerald-700">✔</span>'}
+                        `;
+                    } else {
+                        cell.innerHTML = `
+                            ${isFirstBox ? '<span class="text-[10px] sm:text-xs font-black bg-amber-200 text-slate-900 px-2 py-0.5 rounded-full mb-1">最高第一格</span>' : ''}
+                            <span class="text-3xl sm:text-5xl font-black ${isSelected ? 'text-amber-700' : 'text-amber-500'}">?</span>
+                            <span class="text-[10px] sm:text-xs font-black text-slate-700 mt-0.5">
+                                ${isFirstBox ? `比 ${q.seq[1]} 多 10` : '點我選取'}
+                            </span>
+                        `;
+                    }
+                }
+                slotsGrid.appendChild(cell);
+            });
+
+            // 渲染下方選項卡片（白底高對比＋紅色百位，去除多餘橘色裝飾）
+            const optionsGrid = document.getElementById('practiceOptionsGrid');
+            optionsGrid.innerHTML = '';
+
+            const usedOptIndices = Object.values(userSlotValues).map(v => v.optIdx);
+
+            q.options.forEach((optVal, optIdx) => {
+                const isUsed = usedOptIndices.includes(optIdx);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.disabled = isUsed || questionCompleted;
+                btn.onclick = () => handleOptionClick(optVal, optIdx);
+
+                if (isUsed) {
+                    btn.className = 'bg-slate-100 text-slate-300 border-4 border-slate-200 rounded-2xl py-2.5 px-5 sm:px-7 text-2xl sm:text-4xl font-black cursor-not-allowed';
+                } else {
+                    btn.className = 'btn-jelly bg-white hover:bg-sky-100 text-slate-900 border-4 border-sky-400 rounded-2xl py-2.5 px-5 sm:px-7 text-2xl sm:text-4xl font-black shadow-sm';
+                }
+
+                btn.innerHTML = isUsed ? String(optVal) : formatCardNumber(optVal);
+
+                optionsGrid.appendChild(btn);
+            });
+
+            // 控制按鈕顯示
+            const checkBtn = document.getElementById('practiceCheckBtn');
+            const clearBtn = document.getElementById('practiceClearBtn');
+            const nextBtn = document.getElementById('practiceNextBtn');
+
+            if (questionCompleted) {
+                checkBtn.classList.add('hidden');
+                clearBtn.classList.add('hidden');
+                nextBtn.classList.remove('hidden');
+
+                if (nextBtnReady) {
+                    nextBtn.disabled = false;
+                    nextBtn.className = 'btn-jelly bg-emerald-600 hover:bg-emerald-700 text-white font-black text-lg sm:text-2xl py-3 px-8 sm:px-10 rounded-2xl border-2 border-emerald-700 flex items-center gap-2';
+                    document.getElementById('practiceNextBtnText').textContent = (practiceIndex === 9) ? '看過關獎盃！' : '下一題';
+                } else {
+                    // 語音尚在播放中：暫時鎖定按鈕並提示學生先聽完聲音
+                    nextBtn.disabled = true;
+                    nextBtn.className = 'bg-slate-200 text-slate-500 font-black text-base sm:text-xl py-3 px-6 sm:px-8 rounded-2xl border-2 border-slate-300 flex items-center gap-2 cursor-not-allowed';
+                    document.getElementById('practiceNextBtnText').textContent = '🔊 請先聽完聲音...';
+                }
+            } else {
+                checkBtn.classList.remove('hidden');
+                clearBtn.classList.remove('hidden');
+                nextBtn.classList.add('hidden');
+            }
+        }
+
+        // 點擊數列空格：若已有數字則退回選項卡片，並選取該格
+        function handleSlotClick(slotIdx) {
+            if (questionCompleted) return;
+            playSFX('pop');
+            if (userSlotValues[slotIdx]) {
+                delete userSlotValues[slotIdx];
+            }
+            selectedSlotIdx = slotIdx;
+            const msg = '請從下方點選一個數字卡片放進這一格！';
+            setPracticeFeedback('neutral', '👇 ' + msg);
+            speakText(msg);
+            renderPracticeQuestion(false);
+        }
+
+        // 點擊下方答案卡片：唸出數字讀音並填入目前選取的空格，自動跳到下一個空格
+        function handleOptionClick(optVal, optIdx) {
+            if (questionCompleted) return;
+            const q = PRACTICE_QUESTIONS[practiceIndex];
+
+            // 若目前沒有選取空格或該格已有數字，自動找第一個還空著的空格
+            if (selectedSlotIdx === null || !q.blanks.includes(selectedSlotIdx)) {
+                const empty = q.blanks.find(idx => !userSlotValues[idx]);
+                if (empty === undefined) return;
+                selectedSlotIdx = empty;
+            }
+
+            playSFX('hop');
+            userSlotValues[selectedSlotIdx] = { value: optVal, optIdx: optIdx };
+
+            // 智慧自動跳下一格：若為第3關（含第0格），優先引導先把後面的空格填完，最後才跳回第0格！
+            const remainingBack = q.blanks.filter(idx => idx !== 0 && !userSlotValues[idx]);
+            const remainingAll = q.blanks.filter(idx => !userSlotValues[idx]);
+
+            if (remainingBack.length > 0) {
+                selectedSlotIdx = remainingBack[0];
+                if (q.blanks.includes(0) && !userSlotValues[0]) {
+                    setPracticeFeedback('neutral', '👍 很好！先把後面的空格填完，等一下再回頭看第一格！');
+                }
+                // 唸出學生剛選的數字
+                speakText(`${optVal}`);
+            } else if (remainingAll.length > 0) {
+                selectedSlotIdx = remainingAll[0];
+                if (selectedSlotIdx === 0) {
+                    const guideMsg = `${optVal}。後面都排整齊囉！現在看最前面最高的第一格，要比 ${q.seq[1]} 多 10 喔！`;
+                    setPracticeFeedback('guide', `🌟 後面都排整齊囉！現在看最前面最高的第一格，要比 ${q.seq[1]} 多 10 喔！`);
+                    speakText(guideMsg);
+                } else {
+                    speakText(`${optVal}`);
+                }
+            } else {
+                selectedSlotIdx = null;
+                setPracticeFeedback('neutral', '✨ 全部填好囉！按一下「檢查答案」看看對不對吧！');
+                speakText(`${optVal}。全部填好囉！按一下檢查答案看看對不對吧！`);
+            }
+
+            renderPracticeQuestion(false);
+        }
+
+        // 支持策略 1：一鍵切換「遮住百位數」魔法（把三位數變二位數，200/100 跨百題自動提示不遮百位）
+        function toggleSupportHideHundreds() {
+            const q = PRACTICE_QUESTIONS[practiceIndex];
+            if (practiceLogs[practiceIndex]) {
+                practiceLogs[practiceIndex].usedSupports.add('手動遮百位');
+            }
+            // 跨百題（包含 200 或 90）若遮百位容易混淆進退位，改以「紅色標示百位＋語音提示」引導
+            if (q.seq.includes(200) || q.seq.includes(90)) {
+                playSFX('magic');
+                hintVisible = true;
+                const crossMsg = q.seq.includes(200)
+                    ? '這題有整百喔！190 再多 10 會進位變成 200！'
+                    : '這題有跨百喔！100 少 10 是 90，而第一格比 110 多 10，是 120！';
+                setPracticeFeedback('guide', '🌟 ' + crossMsg);
+                speakText(crossMsg);
+                renderPracticeQuestion(false);
+                return;
+            }
+
+            playSFX('magic');
+            supportHideHundreds = !supportHideHundreds;
+            if (supportHideHundreds) {
+                const msg = '魔法生效！把百位數 1 遮起來了，現在只要看十位數倒數就好囉！';
+                setPracticeFeedback('guide', '✋ ' + msg);
+                speakText(msg);
+            } else {
+                const msg = '魔法解除！把百位數 1 放回來囉！';
+                setPracticeFeedback('neutral', '✨ ' + msg);
+                speakText(msg);
+            }
+            renderPracticeQuestion(false);
+        }
+
+        // 支持策略 2：一鍵切換「變身下樓梯」階梯高度視覺對比
+        function toggleSupportStairs() {
+            playSFX('hop');
+            supportStairsMode = !supportStairsMode;
+            const q = PRACTICE_QUESTIONS[practiceIndex];
+            if (supportStairsMode) {
+                const msg = `變成下樓梯囉！你看最左邊第一格最高，所以一定要比 ${q.seq[1]} 還要大！`;
+                setPracticeFeedback('guide', '🪜 ' + msg);
+                speakText(msg);
+            }
+            renderPracticeQuestion(false);
+        }
+
+        // 支持策略 3：語音念出整排倒數節拍（空白格自動替換成問號節拍）
+        function playSupportCountdown(customPrefix = null) {
+            const q = PRACTICE_QUESTIONS[practiceIndex];
+            if (!customPrefix && practiceLogs[practiceIndex]) {
+                practiceLogs[practiceIndex].usedSupports.add('手動念節拍');
+            }
+            playSFX('pop');
+            const beatStr = q.seq.map((num, idx) => {
+                if (q.blanks.includes(idx) && !userSlotValues[idx]) {
+                    return '多少';
+                }
+                const val = userSlotValues[idx] ? userSlotValues[idx].value : num;
+                return supportHideHundreds && val >= 100 ? `${val - 100}` : `${val}`;
+            }).join('、');
+            const tailGuide = q.blanks.includes(0) ? `第一格要比 ${q.seq[1]} 多 10 喔！` : '每往右一格要少 10 喔！';
+            const msg = `${customPrefix ? customPrefix + ' ' : ''}跟著節拍念念看：${beatStr}！${tailGuide}`;
+            setPracticeFeedback('guide', `🎵 ${customPrefix ? customPrefix + ' ' : ''}跟著節拍念念看：${beatStr}！`);
+            speakText(msg);
+        }
+
+        function clearCurrentPracticeAnswers() {
+            if (questionCompleted) return;
+            playSFX('pop');
+            initQuestionState();
+            const msg = '已清空！請重新選擇數字卡片。';
+            setPracticeFeedback('neutral', '🔄 ' + msg);
+            speakText(msg);
+            renderPracticeQuestion(false);
+        }
+
+        function togglePracticeHint() {
+            playSFX('magic');
+            hintVisible = !hintVisible;
+            if (hintVisible && practiceLogs[practiceIndex]) {
+                practiceLogs[practiceIndex].usedSupports.add('小燈泡提示');
+            }
+            renderPracticeQuestion(false);
+            if (hintVisible) {
+                const hintTxt = document.getElementById('practiceHintText').textContent;
+                speakText('小燈泡提示：' + hintTxt);
+            } else {
+                stopSpeech();
+            }
+        }
+
+        function setPracticeFeedback(type, msg) {
+            const box = document.getElementById('practiceFeedbackBox');
+            box.textContent = msg;
+            if (type === 'success') {
+                box.className = 'min-h-[54px] rounded-2xl px-4 py-2.5 flex items-center justify-center text-center font-black text-base sm:text-lg bg-emerald-100 border-2 border-emerald-400 text-emerald-900';
+            } else if (type === 'error') {
+                box.className = 'min-h-[54px] rounded-2xl px-4 py-2.5 flex items-center justify-center text-center font-black text-base sm:text-lg bg-rose-100 border-2 border-rose-400 text-rose-800 animate-shake';
+            } else if (type === 'guide') {
+                box.className = 'min-h-[54px] rounded-2xl px-4 py-2.5 flex items-center justify-center text-center font-black text-base sm:text-lg bg-amber-100 border-2 border-amber-400 text-amber-900';
+            } else {
+                box.className = 'min-h-[54px] rounded-2xl px-4 py-2.5 flex items-center justify-center text-center font-black text-base sm:text-lg bg-slate-50 border-2 border-slate-200 text-slate-700';
+            }
+        }
+
+        // 檢查本題答案，並針對「第一格選錯」給予專屬教學回饋
+        function checkPracticeAnswer() {
+            const q = PRACTICE_QUESTIONS[practiceIndex];
+
+            // 檢查是否還有空格沒填
+            const unfilled = q.blanks.filter(idx => !userSlotValues[idx]);
+            if (unfilled.length > 0) {
+                playSFX('error');
+                selectedSlotIdx = unfilled[0];
+                const msg = '還有空格沒有填完喔！請把每個空格都放進數字卡片。';
+                setPracticeFeedback('error', '⚠️ ' + msg);
+                speakText(msg);
+                renderPracticeQuestion(false);
+                return;
+            }
+
+            // 逐格比對正確答案
+            let wrongSlots = [];
+            q.blanks.forEach(idx => {
+                if (userSlotValues[idx].value !== q.seq[idx]) {
+                    wrongSlots.push(idx);
+                }
+            });
+
+            if (wrongSlots.length === 0) {
+                // 全部答對！重置連續錯誤計數，等語音完整播畢後才開放「下一題」按鈕
+                playSFX('success');
+                clearNextBtnUnlockTimer();
+                consecutiveWrongCount = 0;
+                questionCompleted = true;
+                nextBtnReady = false;
+                practiceSolved[practiceIndex] = true;
+                const seqRead = q.seq.join('、');
+                setPracticeFeedback('success', `🎉 太棒了！完全正確：${q.seq.join(' - ')}！`);
+
+                const gridRect = document.getElementById('practiceSlotsGrid').getBoundingClientRect();
+                spawnStars(gridRect.left + gridRect.width / 2, gridRect.top + 30, 18);
+                renderPracticeQuestion(false);
+
+                const unlockNextBtn = () => {
+                    if (!questionCompleted || nextBtnReady) return;
+                    clearNextBtnUnlockTimer();
+                    nextBtnReady = true;
+                    renderPracticeQuestion(false);
+                };
+
+                // 完整唸完正確數列與表揚語音後，再多緩衝 1.2 秒確保尾音完全結束才解鎖「下一題」
+                speakText(`太棒了！完全正確：${seqRead}！請按下一題！`, null, () => {
+                    if (!questionCompleted || nextBtnReady) return;
+                    clearNextBtnUnlockTimer();
+                    nextBtnUnlockTimer = setTimeout(unlockNextBtn, 1200);
+                });
+
+                // 安全備援計時器延長至 10 秒（若裝置不支援語音或自動朗讀已關閉，仍可順利解除鎖定）
+                nextBtnUnlockTimer = setTimeout(unlockNextBtn, ttsEnabled ? 10000 : 1200);
+            } else {
+                // 答錯：累計連續錯誤次數，記錄詳細錯誤內容，退回錯誤格子並給出漸進式支持策略
+                playSFX('error');
+                consecutiveWrongCount++;
+                const firstBoxWrong = wrongSlots.includes(0);
+                const isCrossHundred = q.seq.includes(200) || q.seq.includes(90);
+
+                // 寫入作答紀錄（記錄第幾次錯、哪一格誤填什麼數字）
+                const log = practiceLogs[practiceIndex];
+                if (log) {
+                    log.wrongAttempts++;
+                    const attemptDetails = wrongSlots.map(idx => {
+                        const posLabel = idx === 0 ? '第一格' : `第${idx + 1}格`;
+                        const wrongVal = userSlotValues[idx].value;
+                        const rightVal = q.seq[idx];
+                        return `${posLabel}誤填 ${wrongVal}（正解 ${rightVal}）`;
+                    }).join('、');
+                    log.errorDetails.push(`第${log.wrongAttempts}次：${attemptDetails}`);
+                }
+
+                // 自動把填錯的格子清空，方便學生重選
+                wrongSlots.forEach(idx => {
+                    delete userSlotValues[idx];
+                });
+
+                // 優先將焦點設在「後面」還空著的格子（維持先填後面兩格、最後再填第一格的解題順序）
+                const remainingBack = q.blanks.filter(idx => idx !== 0 && !userSlotValues[idx]);
+                selectedSlotIdx = remainingBack.length > 0 ? remainingBack[0] : wrongSlots[0];
+
+                // 漸進式支持策略判斷：
+                // 1. 連續錯 2 次（含以上）：自動開啟「遮住百位數」（跨百題則自動展開專屬跨百提示）
+                let autoOpenedHideHundreds = false;
+                if (consecutiveWrongCount >= 2) {
+                    hintVisible = true;
+                    if (log) log.usedSupports.add('錯2次自動遮百位');
+                    if (!isCrossHundred && !supportHideHundreds) {
+                        supportHideHundreds = true;
+                        autoOpenedHideHundreds = true;
+                    }
+                }
+
+                // 2. 連續錯 3 次（含以上）：自動開啟「念節拍」語音帶讀整排節奏
+                if (consecutiveWrongCount >= 3) {
+                    if (q.blanks.includes(0)) supportStairsMode = true;
+                    hintVisible = true;
+                    if (log) log.usedSupports.add('錯3次自動念節拍');
+                    renderPracticeQuestion(false);
+                    const prefixMsg = remainingBack.length > 0
+                        ? '連續答錯三次囉！我來幫你念節拍，我們先填後面兩格！'
+                        : '連續答錯三次囉！我來幫你念節拍找答案！';
+                    playSupportCountdown(prefixMsg);
+                    return;
+                }
+
+                if (firstBoxWrong && remainingBack.length > 0) {
+                    firstBoxWrongCount++;
+                    supportStairsMode = true;
+                    hintVisible = true;
+                    const extraTip = autoOpenedHideHundreds ? '試試看遮百位數魔法，' : '';
+                    const errMsg = `有格子填錯囉！${extraTip}我們先從後面兩格開始填好，排整齊後再回頭看第一格！`;
+                    setPracticeFeedback(
+                        'error',
+                        `💡 有格子填錯囉！${autoOpenedHideHundreds ? '試試看遮百位數魔法，' : ''}先從「後面兩格」開始填好，再回頭看第一格！`
+                    );
+                    speakText(errMsg);
+                } else if (firstBoxWrong) {
+                    firstBoxWrongCount++;
+                    supportStairsMode = true;
+                    hintVisible = true;
+                    const extraTip = autoOpenedHideHundreds ? '試試看遮百位數魔法，' : '已自動開啟階梯與提示幫忙，';
+                    const errMsg = `第一格在最上面最高，要比 ${q.seq[1]} 多 10 喔！${extraTip}再試一次看看！`;
+                    setPracticeFeedback(
+                        'error',
+                        `🤔 第一格在最上面最高，要比 ${q.seq[1]} 多 10 喔！${extraTip}再試一次看看！`
+                    );
+                    speakText(errMsg);
+                } else {
+                    const extraTip = autoOpenedHideHundreds ? '試試看遮百位數魔法！' : '';
+                    const errMsg = `差一點點！記住每往右一格要少 10 喔，${extraTip}再試一次看看！`;
+                    setPracticeFeedback(
+                        'error',
+                        `💡 差一點點！記住每往右一格要「少 10」喔！${extraTip}`
+                    );
+                    speakText(errMsg);
+                }
+                renderPracticeQuestion(false);
+            }
+        }
+
+        function nextPracticeQuestion() {
+            playSFX('pop');
+            practiceIndex++;
+            hintVisible = false;
+            if (practiceIndex < PRACTICE_QUESTIONS.length) {
+                initQuestionState();
+            }
+            setPracticeFeedback('neutral', '👇 點選下方的數字卡片，放進發亮的空格裡！');
+            renderPracticeQuestion(true);
+        }
+
+        function restartPractice() {
+            playSFX('pop');
+            practiceIndex = 0;
+            practiceSolved = Array(10).fill(false);
+            initAllPracticeLogs();
+            hintVisible = false;
+            initQuestionState();
+            setPracticeFeedback('neutral', '👇 點選下方的數字卡片，放進發亮的空格裡！');
+            renderPracticeQuestion(true);
+        }
+
+        // 渲染完成畫面的「作答結果與錯誤追蹤紀錄表」
+        function renderPracticeReport() {
+            const summaryContainer = document.getElementById('reportSummaryCards');
+            const tbody = document.getElementById('reportTableBody');
+
+            const firstTryPassCount = practiceLogs.filter(l => l.wrongAttempts === 0).length;
+            const totalWrongCount = practiceLogs.reduce((sum, l) => sum + l.wrongAttempts, 0);
+
+            // 比較前半段（第 3～6 題含第一格挖空）與後半段（第 7～10 題）錯誤次數變化
+            const earlyFirstBlankWrong = practiceLogs.slice(2, 6).reduce((s, l) => s + l.wrongAttempts, 0);
+            const lateFirstBlankWrong = practiceLogs.slice(6, 10).reduce((s, l) => s + l.wrongAttempts, 0);
+
+            let trendLabel = '穩定全對';
+            let trendSub = '表現非常穩定';
+            if (totalWrongCount > 0) {
+                if (lateFirstBlankWrong < earlyFirstBlankWrong) {
+                    trendLabel = `錯誤減少 (${earlyFirstBlankWrong}→${lateFirstBlankWrong}次)`;
+                    trendSub = '後半段越來越熟練！';
+                } else if (lateFirstBlankWrong === earlyFirstBlankWrong) {
+                    trendLabel = `持平 (${earlyFirstBlankWrong}→${lateFirstBlankWrong}次)`;
+                    trendSub = '持續穩健練習中';
+                } else {
+                    trendLabel = `後半需加強 (${earlyFirstBlankWrong}→${lateFirstBlankWrong}次)`;
+                    trendSub = '跨百/整百題需多引導';
+                }
+            }
+
+            summaryContainer.innerHTML = `
+                <div class="bg-white border-2 border-emerald-200 rounded-xl p-2">
+                    <div class="text-[11px] sm:text-xs font-bold text-slate-500">一次答對題數</div>
+                    <div class="text-lg sm:text-2xl font-black text-emerald-700">${firstTryPassCount} / 10 題</div>
+                </div>
+                <div class="bg-white border-2 border-rose-200 rounded-xl p-2">
+                    <div class="text-[11px] sm:text-xs font-bold text-slate-500">總錯誤次數</div>
+                    <div class="text-lg sm:text-2xl font-black ${totalWrongCount === 0 ? 'text-emerald-700' : 'text-rose-600'}">${totalWrongCount} 次</div>
+                </div>
+                <div class="bg-white border-2 border-sky-200 rounded-xl p-2">
+                    <div class="text-[11px] sm:text-xs font-bold text-slate-500">前後半段錯誤變化</div>
+                    <div class="text-xs sm:text-base font-black text-sky-900 mt-0.5">${trendLabel}</div>
+                    <div class="text-[10px] sm:text-xs font-bold text-slate-500">${trendSub}</div>
+                </div>
+            `;
+
+            tbody.innerHTML = '';
+            practiceLogs.forEach(log => {
+                const tr = document.createElement('tr');
+                tr.className = log.wrongAttempts === 0 ? 'bg-white' : 'bg-rose-50/60';
+
+                // 題目數列顯示（挖空處用括號標出，方便老師一眼看出哪幾格是題目挖空）
+                const seqDisplay = log.seq.map((num, idx) =>
+                    log.blanks.includes(idx) ? `<span class="text-sky-700 underline">[${num}]</span>` : `${num}`
+                ).join('、');
+
+                const supportsArr = Array.from(log.usedSupports);
+                const supportBadges = supportsArr.length > 0
+                    ? `<div class="mt-1 flex flex-wrap gap-1">${supportsArr.map(s => `<span class="bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded text-[10px] sm:text-xs">🛠️ ${s}</span>`).join('')}</div>`
+                    : '';
+
+                let detailHtml = '';
+                if (log.wrongAttempts === 0) {
+                    detailHtml = `<span class="text-emerald-700">✔ 一次通過</span>${supportBadges}`;
+                } else {
+                    detailHtml = `<div class="text-rose-700 space-y-0.5">${log.errorDetails.map(d => `<div>• ${d}</div>`).join('')}</div>${supportBadges}`;
+                }
+
+                tr.innerHTML = `
+                    <td class="py-2 px-2 text-center font-black">第 ${log.qNum} 題</td>
+                    <td class="py-2 px-2 font-black whitespace-nowrap">${seqDisplay}</td>
+                    <td class="py-2 px-2 text-center font-black ${log.wrongAttempts === 0 ? 'text-emerald-700' : 'text-rose-600'}">
+                        ${log.wrongAttempts === 0 ? '0 次' : `${log.wrongAttempts} 次`}
+                    </td>
+                    <td class="py-2 px-2">${detailHtml}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // 一鍵複製教學作答紀錄文字，方便老師貼到個別化教育計畫（IEP）或教學日誌
+        function copyPracticeReport() {
+            const now = new Date();
+            const dateStr = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            const firstTryPassCount = practiceLogs.filter(l => l.wrongAttempts === 0).length;
+            const totalWrongCount = practiceLogs.reduce((sum, l) => sum + l.wrongAttempts, 0);
+            const earlyWrong = practiceLogs.slice(2, 6).reduce((s, l) => s + l.wrongAttempts, 0);
+            const lateWrong = practiceLogs.slice(6, 10).reduce((s, l) => s + l.wrongAttempts, 0);
+
+            let lines = [
+                `【二年級數學：減 10 數列練習作答紀錄】`,
+                `練習時間：${dateStr}`,
+                `一次答對：${firstTryPassCount} / 10 題 ｜ 總錯誤次數：${totalWrongCount} 次`,
+                `第一格題型前後變化（第3-6題 vs 第7-10題）：${earlyWrong} 次 → ${lateWrong} 次`,
+                `----------------------------------------`
+            ];
+
+            practiceLogs.forEach(log => {
+                const seqText = log.seq.map((n, i) => log.blanks.includes(i) ? `[${n}]` : n).join(', ');
+                const statusText = log.wrongAttempts === 0 ? '一次通過' : `錯 ${log.wrongAttempts} 次（${log.errorDetails.join('；')}）`;
+                const supText = log.usedSupports.size > 0 ? ` [使用鷹架：${Array.from(log.usedSupports).join('、')}]` : '';
+                lines.push(`第${log.qNum}題 (${seqText})：${statusText}${supText}`);
+            });
+
+            const fullReport = lines.join('\n');
+            const textarea = document.createElement('textarea');
+            textarea.value = fullReport;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                playSFX('success');
+                const btnText = document.getElementById('btnCopyReportText');
+                btnText.textContent = '已複製紀錄！';
+                setTimeout(() => { btnText.textContent = '複製紀錄文字'; }, 2200);
+            } catch (e) {
+                // 忽略複製失敗
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // 視窗尺寸改變時重新校正小青蛙位置
+        window.addEventListener('resize', () => {
+            if (currentTab === 'stairs') {
+                renderStairsStep();
+            }
+        });
+
+        // 頁面載入後初始化第一步與第一題狀態
+        window.onload = function () {
+            initAllPracticeLogs();
+            initQuestionState();
+            renderStep();
+        };
+    </script>
+</body>
+</html>
